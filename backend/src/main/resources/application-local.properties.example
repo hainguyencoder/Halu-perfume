@@ -1,0 +1,57 @@
+# ===== Cấu hình bí mật trên máy cá nhân =====
+# Copy file này thành application-local.properties rồi điền giá trị thật.
+# application-local.properties đã nằm trong .gitignore, KHÔNG đưa lên GitHub.
+
+# ----- MySQL -----
+spring.datasource.username=root
+spring.datasource.password=
+
+# ----- JWT -----
+app.jwt.secret=thay-bang-chuoi-ngau-nhien-dai-it-nhat-32-ky-tu
+app.jwt.expiration-minutes=1440
+
+# ----- Tài khoản chủ cửa hàng tạo tự động lần chạy đầu (khi CSDL chưa có CHU_CUA_HANG) -----
+app.admin.email=admin@halu.local
+app.admin.password=
+
+# ----- Gmail SMTP (dùng mật khẩu ứng dụng, không dùng mật khẩu Gmail) -----
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=
+spring.mail.password=
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+
+# ----- Chuyển khoản QR (VietQR) -----
+# bin = mã BIN ngân hàng 6 số (ví dụ 970436 Vietcombank, 970422 MB, 970407 Techcombank); name = tên hiện cho khách
+# Để trống thì trang đặt hàng vẫn cho chọn chuyển khoản nhưng không hiện QR (khách liên hệ cửa hàng).
+app.bank.name=
+app.bank.bin=
+app.bank.account-number=
+app.bank.account-name=
+
+# ----- VNPay (sandbox) -----
+# Đăng ký: sandbox.vnpayment.vn/devreg (email gửi tmn-code + hash-secret). Để trống = khóa VNPay ở trang đặt hàng.
+# IPN URL khai báo ở trang quản lý merchant sandbox: <app.public-base-url>/api/thanh-toan/vnpay/ipn
+app.vnpay.tmn-code=
+app.vnpay.hash-secret=
+app.vnpay.pay-url=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+app.vnpay.api-url=https://sandbox.vnpayment.vn/merchant_webapi/api/transaction
+app.vnpay.return-url=http://localhost:3000/thanh-toan/ket-qua
+
+# ----- MoMo (môi trường test) – chỉ nhận ví MoMo. Để trống = khóa MoMo ở trang đặt hàng. -----
+app.momo.partner-code=
+app.momo.access-key=
+app.momo.secret-key=
+app.momo.endpoint=https://test-payment.momo.vn/v2/gateway/api/create
+app.momo.return-url=http://localhost:3000/thanh-toan/ket-qua
+
+# Địa chỉ public để cổng gọi IPN (bật ngrok khi thử), ví dụ https://xxxx.ngrok-free.app
+app.public-base-url=
+
+
+# ----- Đổi trả: nơi khách gửi hàng trả về (hiện trong email duyệt và trang đổi trả của khách) -----
+# Để trống = web báo khách liên hệ cửa hàng để lấy địa chỉ. Giá trị có dấu ghi dạng \uXXXX (Spring đọc ISO-8859-1).
+app.doi-tra.nhan-hang.nguoi-nhan=
+app.doi-tra.nhan-hang.so-dien-thoai=
+app.doi-tra.nhan-hang.dia-chi=

@@ -1,0 +1,12 @@
+# Hệ điều hành, trình soạn thảo
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.log
+
+# Bí mật (cấu hình thật nằm trong backend/src/main/resources/application-local.properties)
+.env
+.env.*
+!.env.example
