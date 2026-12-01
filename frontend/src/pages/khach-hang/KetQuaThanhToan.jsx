@@ -3,24 +3,24 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import axiosClient from '../../api/axiosClient.js'
 import { docLoi } from '../../utils/loi.js'
 
-// Lát 12 (S8): VNPay / MoMo đưa khách về đây (Return URL) sau khi thanh toán.
-// Tham số trên URL chỉ dùng để biết mã đơn và cổng báo gì; trạng thái tiền luôn hỏi backend
-// (backend nhận IPN, hoặc tự tra cứu cổng nếu IPN chưa tới), rồi chuyển sang trang chi tiết đơn.
+// Lát 12 (S8): VNPay đưa khách về đây (Return URL) sau khi thanh toán.
+// Tham số trên URL chỉ dùng để biết mã đơn và cổng báo gì; trạng thái tiền lấy từ backend (cập nhật qua IPN),
+// rồi chuyển sang trang chi tiết đơn (bỏ tra cứu / hoàn tiền qua API VNPay 2026-12-02: API đó của môi trường sandbox luôn lỗi).
 export default function KetQuaThanhToan() {
   const [thamSo] = useSearchParams()
   const navigate = useNavigate()
   const [loi, setLoi] = useState(null)
   const daGoi = useRef(false)
 
-  // vnp_TxnRef (VNPay) hoặc orderId (MoMo) = "<mã đơn>-<thời điểm>"
-  const maThamChieu = thamSo.get('vnp_TxnRef') || thamSo.get('orderId') || ''
+  // vnp_TxnRef = "<mã đơn>-<thời điểm>"
+  const maThamChieu = thamSo.get('vnp_TxnRef') || ''
   const maDon = maThamChieu.split('-')[0]
-  const congBaoThanhCong = thamSo.get('vnp_ResponseCode') === '00' || thamSo.get('resultCode') === '0'
+  const congBaoThanhCong = thamSo.get('vnp_ResponseCode') === '00'
 
   useEffect(() => {
     if (!maDon || daGoi.current) return
     daGoi.current = true
-    axiosClient.post(`/don-hang/${maDon}/kiem-tra-thanh-toan`)
+    axiosClient.get(`/don-hang/${maDon}`)
       .then(({ data }) => navigate(`/don-hang/${maDon}`, {
         replace: true, state: { don: data, tuCong: { congBaoThanhCong } },
       }))

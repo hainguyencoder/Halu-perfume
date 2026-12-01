@@ -104,7 +104,7 @@ function HeroBanner({ ds }) {
           {b.moTaMa && (
             <p className="tc-hb-uu-dai">
               <span>{b.moTaMa}</span>
-              <small>Mã giảm giá được gợi ý sẵn khi bạn đặt hàng</small>
+              <small>Nhanh tay mua ngay nào!</small>
             </p>
           )}
           <div className="tc-hero-nut">
@@ -133,9 +133,9 @@ function ChaoMung() {
     <section ref={ref} className="tc-chao-mung tran-vien" style={{ '--anh-nen': `url(${anhChaoMung})` }}>
       <h2 className="tc-tieu-de">Chào mừng đến với HALU Perfume</h2>
       <p>
-        HALU Perfume là nơi mỗi chai nước hoa được chọn lựa để bạn tự tin hơn trong từng khoảnh khắc. Từ những mùi
-        hương tươi mát cho ngày thường đến những tầng hương ấm áp cho buổi tối, bộ sưu tập của HALU giúp bạn tìm ra
-        dấu ấn riêng – thử trước với chai mini, yêu rồi hãy chọn full size.
+        HALU Perfume tin rằng một mùi hương hợp gu có thể nâng tầm cả ngày của bạn.
+        Từ làn hương tươi mới cho nhịp sống hằng ngày đến nốt trầm ấm áp cho những buổi hẹn tối,
+        HALU luôn có lựa chọn để bạn là chính mình - theo cách cuốn hút nhất
       </p>
     </section>
   )
@@ -149,12 +149,11 @@ function GiaTri() {
       <div className="tc-gia-tri-chu">
         <h2>Giá trị của chúng tôi</h2>
         <p>
-          HALU tin rằng mùi hương là cách mỗi người kể câu chuyện của riêng mình. Vì vậy chúng tôi chỉ bán nước hoa
-          chính hãng, ghi rõ nồng độ, nhóm hương và dung tích của từng chai, để bạn chọn đúng mùi mình yêu.
+          HALU xem mùi hương như một câu chuyện cá nhân.
+          Cam kết nước hoa chính hãng, thông tin nồng độ, nhóm hương và dung tích rõ ràng để bạn chọn đúng mùi yêu thích.
         </p>
         <p>
-          Chưa biết bắt đầu từ đâu? Trả lời vài câu hỏi ngắn để HALU gợi ý mùi hợp với bạn, đặt hàng với nhiều cách
-          thanh toán, theo dõi đơn từng bước và đổi trả khi sản phẩm có vấn đề.
+          Chưa biết chọn gì? Làm vài câu hỏi ngắn để nhận gợi ý phù hợp, thanh toán linh hoạt, theo dõi đơn từng bước và đổi trả dễ dàng khi sản phẩm có vấn đề.
         </p>
         <Link to="/goi-y" className="nut-phu nut-lon">Gợi ý mùi hương cho tôi</Link>
       </div>
@@ -249,9 +248,9 @@ function BoSuuTap() {
             const a = t.noiDung[0]?.anhChinh
             if (!huy && a) setAnh((cu) => ({ ...cu, [d.id]: a }))
           })
-          .catch(() => {})
+          .catch(() => { })
       })
-    }).catch(() => {})
+    }).catch(() => { })
     return () => { huy = true }
   }, [])
 
@@ -287,8 +286,8 @@ function UuDai() {
     <section ref={ref} className="tc-muc">
       <div className="tc-uu-dai" style={{ '--anh-nen': `url(${anhUuDai})` }}>
         <div className="tc-uu-dai-chu">
-          <h2>Chưa biết chọn mùi nào?<br />Để HALU gợi ý cho bạn</h2>
-          <p>Trả lời 4 câu hỏi ngắn về dịp dùng và mùi bạn thích, HALU chọn ra những chai hợp với bạn nhất.</p>
+          <h2>Chưa biết chọn mùi nào?<br />Hãy để HALU gợi ý cho bạn</h2>
+          <p>Chọn dịp dùng và gu mùi bạn thích qua 4 câu hỏi ngắn – HALU sẽ gợi ý ngay những chai phù hợp nhất với bạn.</p>
           <Link to="/goi-y" className="nut nut-lon">Bắt đầu ngay</Link>
         </div>
       </div>
@@ -303,7 +302,7 @@ function BaiVietMoi() {
 
   useEffect(() => {
     axiosClient.get('/bai-viet', { params: { loai: 'TIN_TUC', kichThuoc: 3 } })
-      .then(({ data }) => setDs(data.noiDung)).catch(() => {})
+      .then(({ data }) => setDs(data.noiDung)).catch(() => { })
   }, [])
 
   if (ds.length === 0) return null

@@ -23,10 +23,9 @@ export const PHUONG_THUC = {
   COD: { ten: 'Thanh toán khi nhận hàng (COD)', moTa: 'Trả tiền mặt cho shipper khi nhận hàng.' },
   CHUYEN_KHOAN: { ten: 'Chuyển khoản ngân hàng (QR)', moTa: 'Quét mã VietQR bằng app ngân hàng sau khi đặt.' },
   VNPAY: { ten: 'VNPay', moTa: 'Thẻ ATM / Internet Banking, thẻ quốc tế, QR ngân hàng qua cổng VNPay.', online: true },
-  MOMO: { ten: 'Ví MoMo', moTa: 'Quét QR hoặc xác nhận trong app MoMo.', online: true },
 }
 
-// Lát 12: chuyển khách sang trang thanh toán của VNPay / MoMo (S8); lỗi thì ném để trang gọi hiện thông báo
+// Lát 12: chuyển khách sang trang thanh toán của VNPay (S8); lỗi thì ném để trang gọi hiện thông báo
 export async function moTrangThanhToan(axiosClient, maDon) {
   const { data } = await axiosClient.post(`/don-hang/${maDon}/thanh-toan-online`)
   window.location.assign(data.payUrl)

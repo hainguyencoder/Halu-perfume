@@ -13,7 +13,7 @@ import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Locale;
 
-/** Lát 12 – phần dùng chung của VnPayClient, MoMoClient: ký HMAC, so chữ ký, gọi HTTP có giới hạn thời gian chờ. */
+/** Lát 12 – phần dùng chung của VnPayClient: ký HMAC, so chữ ký, gọi HTTP có giới hạn thời gian chờ. */
 final class CongChung {
 
     private CongChung() {

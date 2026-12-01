@@ -223,7 +223,7 @@ public class ThongBaoEmailService {
         guiEmail.guiSauKhiLuu(new ThuEmail(khach.getEmail(), tieuDe, khung(dau, than.toString())));
     }
 
-    /** Lát 12: tiền VNPay / MoMo về sau khi đơn đã bị hủy (quá hạn / khách hủy) – cửa hàng sẽ hoàn lại. */
+    /** Lát 12: tiền VNPay về sau khi đơn đã bị hủy (quá hạn / khách hủy) – cửa hàng sẽ hoàn lại. */
     public void thanhToanSauKhiHuy(DonHang d) {
         NguoiDung khach = d.getNguoiDung();
         if (khach == null) {
@@ -235,7 +235,7 @@ public class ThongBaoEmailService {
                 + ", nhưng đơn này đã bị hủy trước đó nên sẽ không được giao.")
                 + hop("Số tiền đã nhận: " + in(DinhDangTien.tu(tt.getSoTien()))
                 + (tt.getMaGiaoDich() == null ? "" : "<br>Mã giao dịch: " + in(tt.getMaGiaoDich()))
-                + "<br>Cửa hàng sẽ hoàn lại toàn bộ số tiền qua " + e(tt.getPhuongThuc().ten()) + " sớm nhất.")
+                + "<br>Cửa hàng sẽ liên hệ bạn để lấy số tài khoản và chuyển khoản hoàn lại toàn bộ số tiền sớm nhất.")
                 + nut(frontendUrl + "/don-hang/" + d.getMaDon(), "Xem đơn hàng");
         guiEmail.guiSauKhiLuu(new ThuEmail(khach.getEmail(), "Đơn " + d.getMaDon() + " đã hủy – cửa hàng sẽ hoàn tiền",
                 khung("Cửa hàng sẽ hoàn tiền cho bạn", html)));
@@ -252,9 +252,7 @@ public class ThongBaoEmailService {
             h.append("<br>Ghi chú / mã giao dịch: ").append(e(ghiChu.trim()));
         }
         String html = doan("Chào " + d.getNguoiNhan() + ",")
-                + doan("Đơn " + d.getMaDon() + " đã bị hủy. HALU Perfume đã " + (d.getThanhToan().getPhuongThuc().online()
-                ? "hoàn tiền qua " + d.getThanhToan().getPhuongThuc().ten() + " (tiền về thẻ / ví tùy ngân hàng, thường vài ngày làm việc)."
-                : "chuyển trả lại tiền bạn đã thanh toán (thường về tài khoản trong 1–3 ngày làm việc, tùy ngân hàng)."))
+                + doan("Đơn " + d.getMaDon() + " đã bị hủy. HALU Perfume đã chuyển trả lại tiền bạn đã thanh toán (thường về tài khoản trong 1–3 ngày làm việc, tùy ngân hàng).")
                 + hop(h.toString())
                 + nut(frontendUrl + "/don-hang/" + d.getMaDon(), "Xem đơn hàng");
         guiEmail.guiSauKhiLuu(new ThuEmail(khach.getEmail(), "Đã hoàn tiền đơn " + d.getMaDon(),
@@ -398,7 +396,6 @@ public class ThongBaoEmailService {
             case COD -> DatHangService.NHAN_TAI_QUAY.equals(d.getDiaChiGiao()) ? "Tiền mặt" : "Thanh toán khi nhận hàng (COD)";
             case CHUYEN_KHOAN -> "Chuyển khoản";
             case VNPAY -> "VNPay";
-            case MOMO -> "MoMo";
         };
         b.append(hop("Người nhận: " + in(d.getNguoiNhan()) + " · " + e(d.getSdtNhan()) + "<br>"
                 + "Địa chỉ: " + e(d.getDiaChiGiao()) + "<br>"

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Lát 9 – khách gửi yêu cầu đổi trả cho đơn đã giao (UC06, S10). Ảnh chai (tùy chọn) gửi kèm ở ô multipart "anh".
  * (Nâng cấp 2026-11-20) Hoàn tiền cho đơn COD / chuyển khoản: bắt buộc tài khoản nhận tiền – đủ nganHang + soTaiKhoan +
- * chuTaiKhoan, hoặc ảnh mã QR ngân hàng ở ô multipart "qr" (hoặc cả hai). Đơn VNPay / MoMo hoàn qua cổng, không cần.
+ * chuTaiKhoan, hoặc ảnh mã QR ngân hàng ở ô multipart "qr" (hoặc cả hai). Đơn VNPay hoàn qua cổng, không cần.
  */
 public record YeuCauDoiTraRequest(
         @NotBlank(message = "Thiếu mã đơn")

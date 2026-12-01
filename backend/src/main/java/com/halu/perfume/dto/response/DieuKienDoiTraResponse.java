@@ -8,7 +8,7 @@ import java.util.List;
  * bao nhiêu chai (đã mua − đã yêu cầu ở các yêu cầu chưa bị từ chối), và các yêu cầu đã gửi cho đơn.
  * lyDoKhongDuoc = null khi coTheYeuCau.
  * (Lát 9 nâng cấp 2026-11-20) canTaiKhoanHoan: đơn COD / chuyển khoản – chọn hoàn tiền thì khách phải nhập tài khoản
- * nhận tiền (hoặc ảnh QR); đơn VNPay / MoMo hoàn qua cổng nên false.
+ * nhận tiền (hoặc ảnh QR); đơn VNPay hoàn qua cổng nên false.
  * (Lát 13) Dòng doiTraDuoc = false (hàng chiết) có conTraDuoc = 0, hiện "Không áp dụng đổi trả".
  */
 public record DieuKienDoiTraResponse(

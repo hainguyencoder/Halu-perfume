@@ -4,6 +4,7 @@ import axiosClient from '../api/axiosClient.js'
 import { useAuth } from '../store/AuthContext.jsx'
 import { useGioHang } from '../store/GioHangContext.jsx'
 import { DanhSach, Dong, NguoiDung, TimKiem, TraiTim, TuiXach } from '../components/BieuTuong.jsx'
+import OTimKiem from '../components/OTimKiem.jsx'
 
 // Menu chính theo Figma (Home · Shop · About us · Services · Blog)
 const MENU = [
@@ -61,7 +62,6 @@ function DauTrang() {
   const [moMenu, setMoMenu] = useState(false)
   const [moTim, setMoTim] = useState(false)
   const [moTaiKhoan, setMoTaiKhoan] = useState(false)
-  const [tuKhoa, setTuKhoa] = useState('')
   const refTim = useDongKhiRaNgoai(moTim, () => setMoTim(false))
   const refTaiKhoan = useDongKhiRaNgoai(moTaiKhoan, () => setMoTaiKhoan(false))
 
@@ -71,13 +71,6 @@ function DauTrang() {
     setMoTim(false)
     setMoTaiKhoan(false)
   }, [location.pathname, location.search])
-
-  const tim = (e) => {
-    e.preventDefault()
-    const tk = tuKhoa.trim()
-    navigate(tk ? `/san-pham?tuKhoa=${encodeURIComponent(tk)}` : '/san-pham')
-    setTuKhoa('')
-  }
 
   const thoat = () => {
     dangXuat()
@@ -103,13 +96,8 @@ function DauTrang() {
               aria-expanded={moTim} aria-label="Tìm sản phẩm">
               <TimKiem />
             </button>
-            {moTim && (
-              <form className="hop-bat-len hop-tim" role="search" onSubmit={tim}>
-                <input type="search" autoFocus value={tuKhoa} onChange={(e) => setTuKhoa(e.target.value)}
-                  placeholder="Tên nước hoa, thương hiệu…" aria-label="Từ khóa tìm kiếm" />
-                <button type="submit">Tìm</button>
-              </form>
-            )}
+            {/* Lát 2 nâng cấp 2026-11-26: gõ từ khóa hiện gợi ý nước hoa (ảnh, tên, giá theo dung tích) */}
+            {moTim && <OTimKiem onXong={() => setMoTim(false)} />}
           </div>
 
           {phien ? (

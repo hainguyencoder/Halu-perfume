@@ -90,7 +90,6 @@ public class XuLyDonService {
     private final DoiSoatService doiSoatService;
     private final ThongBaoEmailService thongBaoEmail;
     private final YeuCauDoiTraRepository yeuCauDoiTraRepository;
-    private final ThanhToanOnlineService thanhToanOnline;
 
     @org.springframework.beans.factory.annotation.Value("${app.order.tu-xac-nhan-nhan-ngay:5}")
     private int soNgayTuXacNhan;
@@ -317,7 +316,7 @@ public class XuLyDonService {
     /**
      * Nhân viên đã chuyển khoản trả lại toàn bộ số tiền còn lại cho khách: DA_THANH_TOAN / DA_DOI_SOAT → HOAN_TIEN,
      * email cho khách. ghiChu: mã giao dịch chuyển trả (khách xem được).
-     * Lát 12: đơn VNPay / MoMo thì hệ thống gọi API hoàn tiền của cổng trước; cổng từ chối thì không ghi gì (409).
+     * Lát 12: đơn VNPay cũng hoàn tay như vậy (bỏ hoàn qua API VNPay 2026-12-02: API hoàn tiền của VNPay sandbox luôn lỗi).
      */
     @Transactional
     public DonHangQuanTriResponse hoanTienDonHuy(Long id, String ghiChu, Long nguoiId) {
@@ -327,10 +326,6 @@ public class XuLyDonService {
         ThanhToan tt = d.getThanhToan();
         long soTien = tt.conHoanDuoc();
         String gc = ghiChu == null || ghiChu.isBlank() ? null : ghiChu.trim();
-        String quaCong = thanhToanOnline.hoanQuaCong(d, soTien, DonHangService.tenNguoi(nv));
-        if (quaCong != null) {
-            gc = gc == null ? quaCong : quaCong + " · " + gc;
-        }
         tt.hoanTien(soTien, gc == null ? "Hoàn tiền đơn hủy" : "Hoàn tiền đơn hủy: " + gc);
         thongBaoEmail.daHoanTienDonHuy(d, soTien, gc);
         log.info("{} hoàn {} cho đơn đã hủy {}", DonHangService.tenNguoi(nv), soTien, d.getMaDon());
@@ -390,7 +385,7 @@ public class XuLyDonService {
         };
     }
 
-    /** COD xác nhận ngay; trả trước (chuyển khoản, VNPay, MoMo) phải nhận được tiền rồi mới xác nhận. */
+    /** COD xác nhận ngay; trả trước (chuyển khoản, VNPay) phải nhận được tiền rồi mới xác nhận. */
     private static boolean duocXacNhan(ThanhToan tt) {
         return tt.getPhuongThuc() == PhuongThuc.COD || tt.getTrangThai().daNhanTien();
     }
@@ -474,7 +469,7 @@ public class XuLyDonService {
         }
         if (d.getTrangThai() == TrangThaiDon.DA_HUY && tt.conHoanDuoc() > 0) {
             luuY.add("Đơn đã hủy nhưng cửa hàng đã nhận " + DinhDangTien.tu(tt.conHoanDuoc()) + (tt.getPhuongThuc().online()
-                    ? ": bấm \"Đã hoàn tiền\", hệ thống sẽ hoàn qua " + tt.getPhuongThuc().ten() + " cho khách."
+                    ? ": liên hệ khách lấy số tài khoản (khách trả qua VNPay nên cửa hàng chưa có), chuyển khoản trả lại rồi bấm \"Đã hoàn tiền\"."
                     : ": chuyển khoản trả lại khách rồi bấm \"Đã hoàn tiền\"."));
         }
         if (tt.getSoTienHoan() > 0) {

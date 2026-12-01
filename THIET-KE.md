@@ -11,7 +11,7 @@ File này chép lại phần cần cho việc code: **sơ đồ lớp, trạng t
 
 - Website bán nước hoa, dự án cá nhân, **chạy trên máy cá nhân** (localhost), không dùng server, Docker hay Kubernetes.
 - Đầy đủ chức năng thương mại điện tử: tìm kiếm, gợi ý mùi hương, yêu thích, giỏ hàng, đặt hàng, 4 cách thanh toán
-  (COD, chuyển khoản QR, VNPay, MoMo), theo dõi / hủy đơn, đổi trả, đánh giá, quản trị sản phẩm, khuyến mãi, người dùng,
+  (COD, chuyển khoản QR, VNPay), theo dõi / hủy đơn, đổi trả, đánh giá, quản trị sản phẩm, khuyến mãi, người dùng,
   nội dung, tồn kho, giao vận, đối soát, báo cáo.
 
 | Phần | Công nghệ (bản thật trong code) | Cổng | Thư mục |
@@ -30,11 +30,11 @@ File này chép lại phần cần cho việc code: **sơ đồ lớp, trạng t
 
 | Tác nhân | Use case |
 |---|---|
-| Khách hàng | UC01 Tìm kiếm, lọc, xem sản phẩm · UC02 Gợi ý mùi hương · UC03 Yêu thích · UC04 Giỏ hàng · UC05 Theo dõi, hủy đơn · UC06 Yêu cầu đổi trả · UC07 Đánh giá · UC08 Tài khoản, sổ địa chỉ · UC09 Đăng ký, đăng nhập, quên mật khẩu · UC10 Đặt hàng (COD, chuyển khoản QR, mã giảm giá) · UC11 Thanh toán online VNPay, MoMo («extend» UC10) |
+| Khách hàng | UC01 Tìm kiếm, lọc, xem sản phẩm · UC02 Gợi ý mùi hương · UC03 Yêu thích · UC04 Giỏ hàng · UC05 Theo dõi, hủy đơn · UC06 Yêu cầu đổi trả · UC07 Đánh giá · UC08 Tài khoản, sổ địa chỉ · UC09 Đăng ký, đăng nhập, quên mật khẩu · UC10 Đặt hàng (COD, chuyển khoản QR, mã giảm giá) · UC11 Thanh toán online VNPay («extend» UC10) |
 | Chủ cửa hàng (toàn quyền) | UC12 Sản phẩm, danh mục, thương hiệu · UC13 Khuyến mãi · UC14 Người dùng, phân quyền · UC15 Nội dung, quản lý đánh giá (trả lời, ẩn khi vi phạm) · UC16 Báo cáo |
 | NV bán hàng | UC17 Xử lý đơn · UC18 Tạo đơn tại quầy, Zalo, Facebook · UC19 Đối soát (chuyển khoản, COD) · UC20 Đổi trả, hoàn tiền |
 | NV kho | UC21 Tồn kho · UC22 Đóng gói, giao vận chuyển |
-| Hệ thống ngoài | VNPay, MoMo (UC11, hoàn tiền UC20) · Gmail SMTP (UC09, UC10, thông báo). Giao vận (UC22) làm tay: kho nhập mã vận đơn của đơn vị vận chuyển |
+| Hệ thống ngoài | VNPay (UC11, hoàn tiền UC20) · Gmail SMTP (UC09, UC10, thông báo). Giao vận (UC22) làm tay: kho nhập mã vận đơn của đơn vị vận chuyển |
 
 ## 2. Quy ước code
 
@@ -48,7 +48,7 @@ File này chép lại phần cần cho việc code: **sơ đồ lớp, trạng t
 | `repository` | **M** – Spring Data JPA, mỗi entity một `XxxRepository` |
 | `dto.request`, `dto.response` | dữ liệu vào / ra API; **không trả thẳng entity** |
 | `config`, `security` | SecurityConfig, CORS, JWT |
-| `integration.payment / mail / storage` | VNPay, MoMo, VietQR, Gmail, lưu ảnh `uploads/` |
+| `integration.payment / mail / storage` | VNPay, VietQR, Gmail, lưu ảnh `uploads/` |
 | `scheduler` | tác vụ định kỳ: hủy đơn quá hạn giữ hàng, nhả tồn kho |
 | `exception` | `GlobalExceptionHandler` trả lỗi thống nhất |
 
@@ -60,9 +60,9 @@ File này chép lại phần cần cho việc code: **sơ đồ lớp, trạng t
 - API khách: `/api/...` ; API quản trị: `/api/quan-tri/...` (cần vai trò nhân viên hoặc chủ cửa hàng). JSON camelCase.
 - Tiền: `long` (VNĐ, không có số lẻ). Thời gian: `LocalDateTime`, múi giờ Asia/Ho_Chi_Minh.
 - Vai trò `VaiTro`: `KHACH_HANG`, `CHU_CUA_HANG` (làm được mọi việc của nhân viên), `NV_BAN_HANG`, `NV_KHO`.
-- Không để mật khẩu, khóa VNPay/MoMo trong code hay git; đọc từ `application-local.properties`.
+- Không để mật khẩu, khóa VNPay trong code hay git; đọc từ `application-local.properties`.
 - Spring Boot 4: starter web tên là `spring-boot-starter-webmvc`; Jackson 3 có thể đổi tên package (`tools.jackson...`) – gặp lỗi import thì kiểm tra lại.
-- Chạy trên localhost nên VNPay/MoMo không gọi IPN vào được: khi thử thì bật ngrok và đặt `app.public-base-url`.
+- Chạy trên localhost nên VNPay không gọi IPN vào được: khi thử thì bật ngrok (IPN URL khai ở trang merchant VNPay); không có ngrok thì đơn không tự cập nhật (bỏ tra cứu cổng 2026-12-02, lỗi do môi trường sandbox).
 - **Chỉ làm chức năng chạy trọn vẹn trên máy cá nhân** (chốt 2026-11-19 sau khi gỡ GHN): không thêm tích hợp cần bên ngoài gọi về / tự chuyển
   trạng thái mà môi trường thử không làm được. Ưu tiên luồng đơn giản, người dùng hiểu được.
 
@@ -317,6 +317,7 @@ classDiagram
         -ghiChuKiemTra: String
         -nguoiKiemTra: String
         -ngayKiemTra: DateTime
+        -phiShipHoanVe: Long
         -ghiChuHoanTat: String
         -nguoiHoanTat: String
         -ngayHoanTat: DateTime
@@ -327,7 +328,8 @@ classDiagram
         +ganTaiKhoanNhan(nganHang, soTk, chuTk, anhQr) void
         +duyet(nhanVien, huongDan) void
         +tuChoi(nhanVien, lyDo) void
-        +ghiKetQuaKiemTra(nhanVienKho, ghiChu) void
+        +ghiKetQuaKiemTra(nhanVienKho, ghiChu, phiShipHoanVe) void
+        +suaKetQuaKiemTra(ghiChuSua, phiShipMoi) void
         +hoanTat(nhanVien, soTienHoan, donDoi, ghiChu) void
         +buoc() BuocDoiTra
         +giaTriHangTra() long
@@ -501,7 +503,6 @@ classDiagram
         COD
         CHUYEN_KHOAN
         VNPAY
-        MOMO
     }
     class TrangThaiVD {
         <<enumeration>>
@@ -603,7 +604,7 @@ classDiagram
 | R11 | DonHang – MucDonHang | Thành phần | 1 – 1..* | Đơn có ít nhất 1 dòng hàng. Dòng lưu sẵn tên, dung tích, đơn giá lúc mua. | Dòng đơn không tồn tại nếu không có đơn. |
 | R12 | MucDonHang – BienThe | Liên kết | 0..* – 1 | Mỗi dòng đơn tham chiếu 1 biến thể để trừ kho; giá đã chép vào dòng nên sau này đổi giá không làm sai đơn cũ. | Biến thể có đơn thì chỉ được ẩn, không được xóa. |
 | R13 | DonHang – MaGiamGia | Liên kết | 0..* – 0..1 | Mỗi đơn dùng tối đa 1 mã; một mã dùng cho nhiều đơn đến khi hết lượt hoặc hết hạn. | Mã hết hạn không ảnh hưởng đơn đã đặt. |
-| R14 | DonHang – ThanhToan | Thành phần | 1 – 1 | Mỗi đơn có đúng 1 bản ghi thanh toán (COD, chuyển khoản, VNPay, MoMo) theo dõi tiền. | Thanh toán không tồn tại nếu không có đơn. |
+| R14 | DonHang – ThanhToan | Thành phần | 1 – 1 | Mỗi đơn có đúng 1 bản ghi thanh toán (COD, chuyển khoản, VNPay) theo dõi tiền. | Thanh toán không tồn tại nếu không có đơn. |
 | R15 | DonHang – VanDon | Liên kết | 1 – 0..1 | Đơn giao tận nơi có 1 vận đơn; đơn mua tại quầy không có vận đơn. | Vận đơn hoàn về thì đơn chuyển sang hủy. |
 | R16 | DonHang – LichSuTrangThaiDon | Thành phần | 1 – 1..* | Mỗi lần đơn đổi trạng thái ghi 1 dòng (từ, đến, ai đổi, lúc nào) để khách theo dõi và để tra soát. | Đi cùng đơn. |
 | R17 | DonHang – YeuCauDoiTra | Liên kết | 1 – 0..* | Một đơn đã giao có thể phát sinh yêu cầu đổi trả; mỗi yêu cầu gắn với đúng 1 đơn. | Yêu cầu giữ lại để thống kê đổi trả. |
@@ -648,7 +649,7 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     [*] --> CHUA_THANH_TOAN : Tạo đơn
-    CHUA_THANH_TOAN --> DA_THANH_TOAN : VNPay/MoMo IPN hợp lệ, hoặc NV xác nhận đã nhận chuyển khoản
+    CHUA_THANH_TOAN --> DA_THANH_TOAN : VNPay IPN hợp lệ, hoặc NV xác nhận đã nhận chuyển khoản
     CHUA_THANH_TOAN --> CHO_THU_HO : COD giao thành công, shipper đã thu tiền
     CHUA_THANH_TOAN --> DA_DOI_SOAT : COD đang giao, tiền thu hộ đã về – đối soát luôn (đơn sang DA_GIAO)
     CHO_THU_HO --> DA_DOI_SOAT : NV đối soát, tiền đã về
@@ -865,7 +866,7 @@ sequenceDiagram
         C->>EM: Gửi email kèm thông tin chuyển khoản
         C-->>UI: Trả mã QR, thời hạn chuyển khoản
         UI-->>KH: Hiện QR để quét bằng app ngân hàng
-    else VNPay / MoMo
+    else VNPay
         C->>DB: Lưu đơn (CHO_XAC_NHAN), giữ hàng
         C-->>UI: Chuyển sang bước thanh toán online (S8)
     end
@@ -875,7 +876,7 @@ sequenceDiagram
 >
 > Phí giao hàng cố định 30.000 ₫ (`app.order.phi-ship`), miễn phí khi tạm tính ≥ 1.000.000 ₫ (`app.order.mien-phi-ship-tu`), không phụ thuộc địa chỉ.
 
-### S8. Thanh toán online VNPay, MoMo (UC11)
+### S8. Thanh toán online VNPay (UC11)
 
 ```mermaid
 sequenceDiagram
@@ -884,9 +885,9 @@ sequenceDiagram
     participant UI as UI
     participant C as Controller
     participant DB as CSDL
-    participant TT as Cổng thanh toán (VNPay / MoMo)
+    participant TT as Cổng thanh toán (VNPay)
     participant EM as Email (Gmail SMTP)
-    KH->>UI: Bấm Thanh toán bằng VNPay hoặc MoMo
+    KH->>UI: Bấm Thanh toán bằng VNPay
     UI->>C: Yêu cầu thanh toán cho mã đơn
     C->>TT: Tạo yêu cầu thanh toán (mã đơn, số tiền, chữ ký)
     TT-->>C: Link trang thanh toán
@@ -906,17 +907,12 @@ sequenceDiagram
     UI->>C: Hỏi trạng thái thanh toán của đơn
     C->>DB: Đọc ThanhToan
     DB-->>C: Trạng thái
-    opt chưa nhận được IPN (lát 12)
-        C->>TT: Tra cứu giao dịch (máy chủ gọi máy chủ)
-        TT-->>C: Kết quả giao dịch
-        C->>DB: Ghi như khi nhận IPN
-    end
     C-->>UI: Kết quả thanh toán
     UI-->>KH: Hiện thành công, hoặc cho thanh toán lại
 ```
 
 > IPN là kênh chính thức để cập nhật tiền; Return URL chỉ để hiện kết quả cho khách, không dùng để cập nhật trạng thái. Khi chạy localhost, cổng không gọi IPN vào được: dùng ngrok tạo địa chỉ public tạm để thử.
-> Lát 12: nếu IPN chưa tới, backend tự hỏi cổng bằng API tra cứu (khi khách quay về, khi khách bấm "Kiểm tra lại", và trước khi tự hủy đơn quá hạn) – vẫn là máy chủ gọi thẳng cổng nên tin được, không dùng tham số trên Return URL.
+> Lát 12: chỉ IPN cập nhật tiền. Bước "IPN chưa tới thì backend tự hỏi cổng bằng API tra cứu" đã làm rồi **bỏ 2026-12-02**, **lỗi do môi trường sandbox của VNPay**: API `merchant_webapi` (querydr / refund) luôn lỗi – tra cứu trả 99 "Unexpected error" với mọi yêu cầu, hoàn tiền trả HTTP 500 (nhiều dự án khác gặp y hệt). Chưa nhận IPN thì đơn vẫn chờ; quá hạn tự hủy như chuyển khoản.
 
 ### S9. Theo dõi, hủy đơn hàng (UC05)
 
@@ -950,7 +946,7 @@ sequenceDiagram
     end
 ```
 
-> Nếu đơn hủy đã thanh toán trước (chuyển khoản, VNPay, MoMo) thì hoàn tiền như chức năng Xử lý đổi trả, hoàn tiền.
+> Nếu đơn hủy đã thanh toán trước (chuyển khoản, VNPay) thì hoàn tiền như chức năng Xử lý đổi trả, hoàn tiền.
 >
 > Khi code (lát 7): danh sách chia thẻ theo nhóm (Chờ xác nhận · Đang chuẩn bị = đã xác nhận + đóng gói · Đang giao · Đã giao = đã giao + hoàn tất · Đã hủy);
 > trang đơn có thanh tiến trình 5 bước. Khách bắt buộc chọn lý do; lịch sử ghi "Khách hủy: <lý do>". Đơn chuyển khoản: form hủy nhắc
@@ -1178,7 +1174,7 @@ sequenceDiagram
     UI-->>NVBH: Hiển thị kết quả đối soát
 ```
 
-> VNPay, MoMo không cần đối soát tay vì đã cập nhật qua IPN; cuối kỳ chỉ cần so tổng với báo cáo của cổng.
+> VNPay không cần đối soát tay vì đã cập nhật qua IPN; cuối kỳ chỉ cần so tổng với báo cáo của cổng.
 >
 > Khi code (lát 7): "khớp" = bằng đúng số tiền. Chuyển khoản khớp thì ngoài DA_THANH_TOAN, đơn **tự xác nhận** (CHO_XAC_NHAN → DA_XAC_NHAN,
 > lịch sử ghi số tiền + mã GD). COD gồm tiền shipper thu hộ (theo đơn vị vận chuyển) và tiền mặt tại quầy (đơn không có vận đơn).
@@ -1193,7 +1189,7 @@ sequenceDiagram
     participant UI as UI
     participant C as Controller
     participant DB as CSDL
-    participant TT as Cổng thanh toán (VNPay / MoMo)
+    participant TT as Cổng thanh toán (VNPay)
     NVBH->>UI: Mở yêu cầu đổi trả chờ duyệt
     UI->>C: Lấy yêu cầu CHO_DUYET
     C->>DB: Truy vấn yêu cầu, đơn hàng
@@ -1210,11 +1206,7 @@ sequenceDiagram
     C-->>UI: Cập nhật xong
     NVBH->>UI: Kho đã kiểm tra hàng về, bấm Hoàn tất
     UI->>C: Gửi yêu cầu hoàn tất
-    alt hoàn tiền, đơn VNPay / MoMo
-        C->>TT: Gọi API hoàn tiền (mã giao dịch, số tiền)
-        TT-->>C: Kết quả hoàn tiền
-        C->>DB: ThanhToan = HOAN_TIEN, ghi soTienHoan
-    else hoàn tiền, đơn COD / chuyển khoản
+    alt hoàn tiền (mọi cách thanh toán, cả VNPay)
         Note over NVBH: Chuyển khoản tay vào tài khoản / mã QR khách nhập lúc gửi yêu cầu (nâng cấp 2026-11-20)
         C->>DB: Ghi số tiền + mã giao dịch, ThanhToan = HOAN_TIEN
     else đổi hàng
@@ -1225,7 +1217,8 @@ sequenceDiagram
     UI-->>NVBH: Hiển thị đã xử lý xong
 ```
 
-> Đơn trả bằng VNPay / MoMo được hoàn qua API của cổng. Đơn COD hoặc chuyển khoản thì nhân viên chuyển khoản lại cho khách
+> Mọi đơn (COD, chuyển khoản, VNPay) đều do nhân viên chuyển khoản lại cho khách. (Hoàn qua API VNPay đã làm rồi bỏ 2026-12-02, **lỗi do môi trường sandbox của VNPay**: API `merchant_webapi` (querydr / refund) luôn lỗi – tra cứu trả 99 "Unexpected error" với mọi yêu cầu, hoàn tiền trả HTTP 500.)
+> Nhân viên chuyển khoản
 > vào tài khoản khách đã nhập khi gửi yêu cầu (nâng cấp 2026-11-20); hệ thống chỉ ghi số tiền đã hoàn.
 > Email luồng đổi trả (nâng cấp 2026-11-20): chỉ khi **duyệt** (kèm hướng dẫn đóng gói, gửi hàng về) và khi **đã hoàn tiền**.
 
@@ -1357,7 +1350,7 @@ Mỗi lát là một luồng chạy được từ giao diện tới CSDL (entity
 | 9 | Đổi trả, hoàn tiền | UC06, UC20 | S10, S18 + hoạt động 2.3 | YeuCauDoiTra, HinhThucDT, TrangThaiDT, KetQuaKT |
 | 10 | Đánh giá, nội dung, gợi ý mùi hương | UC07, UC15, UC02 | S11, S14, S4 | DanhGia, Banner, BaiViet, LoaiBaiViet |
 | 11 | Quản lý người dùng, báo cáo | UC14, UC16 | S13, S15 | – |
-| 12 | VNPay, MoMo (IPN qua ngrok, hoàn tiền) – lát 12a. Lát 12b (GHN) đã làm rồi **gỡ bỏ 2026-11-19**, xem ghi chú dưới bảng | UC11 | S8 | – |
+| 12 | VNPay (IPN qua ngrok, hoàn tiền) – lát 12a. Lát 12b (GHN) đã làm rồi **gỡ bỏ 2026-11-19**, xem ghi chú dưới bảng | UC11 | S8 | – |
 | 13 | Hàng chiết: chiết từ chai gốc (phiếu chiết hàng) + không đổi trả (hủy đơn giữ nguyên quy tắc chung) | UC21, UC12, UC06, UC10 | S19b, S12, S10 | R26 `BienThe.bienTheNguon`; `LoaiBienDong` XUAT_CHIET / NHAP_CHIET, `BienDongKho.maPhieu`; `DanhMuc.choPhepDoiTra`, `MucDonHang.doiTraDuoc` |
 
 
@@ -1405,6 +1398,14 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 - [x] **Lát 2** – Danh mục sản phẩm: DanhMuc, ThuongHieu, SanPham, BienThe, HinhAnh, NongDo, GioiTinh; quản trị thêm / sửa / ẩn / xóa
   sản phẩm + biến thể (lưu cùng một form), ảnh (tải, ảnh chính, xóa), danh mục, thương hiệu (logo); khách tìm, lọc, sắp xếp, phân trang, xem chi tiết;
   trang `DanhSachSanPham`, `ChiTietSanPham`, trang chủ có sản phẩm mới; quản trị `QuanLySanPham`, `SuaSanPham`, `QuanLyDanhMuc`, `QuanLyThuongHieu`.
+  - [x] **(Lát 2 nâng cấp 2026-11-26, người dùng yêu cầu) Gợi ý khi gõ ở ô tìm đầu trang**: gõ từ 2 ký tự → sau 250ms hiện tối đa 6 nước hoa
+    thả xuống ngay dưới ô (`components/OTimKiem.jsx`, thay form tìm cũ trong `KhachHangLayout`). Mỗi gợi ý: **ảnh**, thương hiệu, **tên**,
+    **giá dung tích nhỏ nhất → giá dung tích lớn nhất** kèm số ml ("400.000 ₫ (10 ml) – 3.200.000 ₫ (100 ml)"; một dung tích thì "450.000 ₫ · 50 ml"),
+    "Hết hàng" nếu hết. Bấm gợi ý → trang chi tiết; phím ↑ / ↓ chọn, Enter mở gợi ý đang chọn, không chọn thì sang `/san-pham?tuKhoa=` như cũ;
+    cuối danh sách "Xem tất cả N kết quả cho “…”"; không có thì báo "Không tìm thấy nước hoa nào cho “…”". Dùng lại API tìm kiếm
+    `/api/san-pham?tuKhoa&kichThuoc=6` (cùng cách khớp tên / thương hiệu / nhóm hương); `SanPhamTomTatResponse` thêm
+    `dungTichNho, giaDungTichNho, dungTichLon, giaDungTichLon` (dung tích nhỏ / lớn nhất **đang bán**, giá hiện tại – có khuyến mãi thì giá khuyến mãi).
+    Điện thoại: hộp tìm trải gần hết bề ngang ngay dưới đầu trang.
 - [x] **Lát 3** – Tồn kho: BienDongKho, LoaiBienDong; phiếu nhập kho / hàng hỏng (kèm ảnh) / kiểm kê, lịch sử kho, cảnh báo sắp hết
   (**bổ sung 2026-11-17: phiếu nhập kho nhiều dòng theo chứng từ NCC** – PhieuNhap, S19c, trang `DanhSachPhieuNhap`, `LapPhieuNhap`,
   `ChiTietPhieuNhap` có In; thay phiếu nhập 1 biến thể; xem quyết định "(Lát 3 bổ sung)" cuối mục 8)
@@ -1457,6 +1458,12 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
     `ChiTietDoiTraQuanTri`, form điền sẵn số chai hỏng cũ + lý do bắt buộc): báo hỏng nhầm → chai nhập lại kho bán tiếp, báo nguyên vẹn nhầm →
     trừ khỏi tồn. Đã thử API trên `halu_test` (cổng 8081, đã xóa): 18 kiểm tra đạt (tồn 17 → 18 → 20 → 19 đúng từng bước, lịch sử kho ghi đúng loại).
     **Chưa bấm thử giao diện** (chỉ `npm run build`).
+  - [x] **(Lát 9 nâng cấp 2026-11-26)** **Phí ship hoàn về**: NV kho nhập phí ship cửa hàng đã trả cho kiện hàng khách gửi về ngay khi ghi kết quả
+    kiểm tra (bắt buộc, 0 = không mất phí), sửa được trong "Sửa kết quả kiểm tra"; hiện ở mục "Kho kiểm tra" của `ChiTietDoiTraQuanTri`. Lưu
+    `YeuCauDoiTra.phiShipHoanVe` (cột mới) làm số liệu cho **thống kê chi phí hao hụt đổi trả** (2026-11-26: đã hiện ở Báo cáo, xem lát 11). Đã thử API trên `halu_test`:
+    8 kiểm tra mới + 18 kiểm tra sửa kết quả đều đạt. **Chưa bấm thử giao diện** (chỉ `npm run build`).
+  - [x] **(Lát 9 sửa lỗi 2026-11-26)** Thanh tiến trình ở `ChiTietDoiTra` (khách) hiện bước vừa xong là "đang chờ" (vd. kho đã nhận hàng mà
+    bước 3 chưa tích). Nay: bước có thời điểm (`ngayTao`, `ngayDuyet`, `ngayKiemTra`, `ngayHoanTat`) = ✓, bước đầu tiên chưa có thời điểm = đang chờ.
 - [x] **Lát 10** – Đánh giá, nội dung, gợi ý mùi hương: DanhGia, Banner, BaiViet, LoaiBaiViet (+ `DanhGia.TinhTrang`); khách đã mua và đã nhận
   hàng viết / sửa / xóa đánh giá (1–5 sao, 10–1000 ký tự; ~~chờ duyệt~~ → từ 2026-11-20 hiện ngay) ngay ở trang sản phẩm, xem điểm trung bình, số đánh giá theo sao, lọc theo sao;
   điểm hiện ở thẻ sản phẩm, trang chi tiết, sắp xếp "Đánh giá cao"; link "★ Đánh giá" ở trang đơn đã giao. Chủ cửa hàng duyệt / ẩn (`QuanLyDanhGia`,
@@ -1474,14 +1481,22 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   khách mới / khách mua, tồn kho hiện tại, COD chưa đối soát; tải CSV. Trang `QuanLyNguoiDung` (`/quan-tri/nguoi-dung`), `ChiTietNguoiDung`
   (`/quan-tri/nguoi-dung/:id`), `BaoCao` (`/quan-tri/bao-cao`), menu "Người dùng", "Báo cáo", thẻ "30 ngày gần nhất" ở `TongQuan` (chủ cửa hàng).
   Đã thử API thật (57 kiểm tra đạt, `--app.mail.bat=false`), gồm R18 khóa / mở khóa trừ / cộng lại đánh giá; **chưa bấm thử giao diện trên trình duyệt** (chỉ `npm run build`).
-- [x] **Lát 12a** – VNPay, MoMo (UC11, S8): khách chọn VNPay / ví MoMo ở trang đặt hàng (cổng chưa cấu hình khóa thì khóa lựa chọn), đặt xong
-  được chuyển sang cổng; IPN (`/api/thanh-toan/vnpay/ipn`, `/momo/ipn`) kiểm chữ ký, số tiền → DA_THANH_TOAN, đơn tự xác nhận, email; thất bại thì ghi
+  - [x] **(Lát 11 nâng cấp 2026-11-26, người dùng yêu cầu) Chi phí cửa hàng tự chịu** ở khu thẻ số liệu đầu trang Báo cáo: 3 thẻ "Chai hỏng do
+    khách trả", "Phí ship hàng trả về" (cam khi còn yêu cầu kho chưa nhập phí), "Phí ship đơn miễn phí giao" + dòng tổng; thêm vào CSV. **Tính riêng,
+    không trừ vào doanh thu thực** (chủ cửa hàng trả trực tiếp). Đã thử API trên `halu_test` (cổng 8081, đã xóa): 15 kiểm tra đạt. **Chưa bấm thử giao diện** (chỉ `npm run build`).
+- [x] **Lát 12a** – VNPay (UC11, S8; **MoMo làm rồi bỏ 2026-12-01**, xem quyết định cuối mục 8): khách chọn VNPay ở trang đặt hàng (cổng chưa cấu hình khóa thì khóa lựa chọn), đặt xong
+  được chuyển sang cổng; IPN (`/api/thanh-toan/vnpay/ipn`) kiểm chữ ký, số tiền → DA_THANH_TOAN, đơn tự xác nhận, email; thất bại thì ghi
   lý do, khách bấm "Thanh toán lại" (link mới) khi còn hạn 30 phút; trang `KetQuaThanhToan` (`/thanh-toan/ket-qua`, Return URL) hỏi backend rồi về
-  trang đơn; IPN chưa tới thì backend tự tra cứu cổng (khi khách quay về / bấm "Kiểm tra lại" / trước khi tự hủy quá hạn). Tiền về sau khi đơn đã hủy:
-  ghi đã nhận, email khách, nhân viên bấm Hoàn tiền. **Hoàn tiền qua API cổng** (đơn hủy đã trả và đổi trả hoàn tiền): cổng từ chối thì không ghi gì.
-  Đã thử API trên CSDL riêng `halu_test` (39 kiểm tra đạt): VNPay khóa giả (ký link, IPN 97/04/01/00/02, trả muộn, hoàn bị từ chối), MoMo môi trường
-  test thật (tạo link, tra cứu, IPN, hoàn bị từ chối vì giao dịch giả). **Chưa thử thanh toán thật trên trang sandbox** (cần khóa VNPay của cửa hàng
-  và app MoMo test), chưa bấm thử giao diện (chỉ `npm run build`).
+  trang đơn. Tiền về sau khi đơn đã hủy: ghi đã nhận, email khách, nhân viên chuyển khoản trả rồi bấm Hoàn tiền.
+  **Đã bỏ 2026-12-02** tra cứu cổng khi IPN chưa tới và hoàn tiền qua API VNPay – **lỗi do môi trường sandbox của VNPay**: API `merchant_webapi` (querydr / refund) luôn lỗi – tra cứu trả 99 "Unexpected error" với mọi yêu cầu, hoàn tiền trả HTTP 500; đơn VNPay hoàn tay như chuyển khoản.
+  Đã thử API trên CSDL riêng `halu_test` (39 kiểm tra đạt): VNPay khóa giả (ký link, IPN 97/04/01/00/02, trả muộn, hoàn bị từ chối)
+  (lúc đó còn MoMo, đã thử với môi trường test MoMo). **Thử với khóa sandbox thật (2026-12-01 / 02, `halu_test` cổng 8081 + ngrok, đã xóa sau khi thử):**
+  tài khoản sandbox đầu không gọi IPN (không sửa được IPN URL) → người dùng đăng ký tài khoản mới với IPN
+  `https://sector-emotion-widow.ngrok-free.dev/api/thanh-toan/vnpay/ipn`. Với tài khoản mới: trả bằng thẻ test NCB (mã 00) → **VNPay tự gọi IPN**,
+  đơn tự xác nhận, lưu mã GD; khách bấm Hủy (mã 24) → VNPay cũng gọi IPN, đơn ghi "Bạn đã hủy giao dịch", tạo được link thanh toán lại.
+  Thử thêm bằng tham số VNPay đã ký: gửi lại IPN → 02, sửa số tiền → 97. **API tra cứu / hoàn tiền của VNPay sandbox không chạy (đã bỏ khỏi code 2026-12-02)** (querydr luôn trả 99
+  "Unexpected error" kể cả sai chữ ký, refund trả HTTP 500; nhiều dự án khác gặp y hệt) → tra cứu dự phòng và hoàn tiền qua cổng chưa thử được với VNPay;
+  HALU xử lý đúng khi lỗi (đơn giữ nguyên, hoàn tiền báo 409, không ghi gì). Chưa bấm thử giao diện trang HALU.
 - [–] **Lát 12b – GHN**: làm 2026-11-19 rồi **gỡ bỏ cùng ngày** (xem "Lát 12b – GHN: đã bỏ" cuối mục 6 và ghi chú cuối mục 8).
 - [x] **Lát 13 – Hàng chiết: chiết từ chai gốc + không đổi trả** (làm xong 2026-11-17, quyết định ở cuối mục 8; người dùng chốt 2026-11-16 / 17; 
   giữ tên lát 13, không gộp vào lát 3 / lát 9). Bối cảnh: hàng chiết (10 / 20 ml sang từ chai lớn) là **sản phẩm riêng thuộc danh mục "Chiết"**
@@ -1552,7 +1567,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 | GET | `/api/quan-tri/email` → `{daCauHinh, diaChiGui}` | CHU_CUA_HANG | 8 |
 | POST | `/api/quan-tri/email/thu` → gửi thư thử tới email của chính mình, chờ Gmail trả lời; chưa cấu hình / Gmail từ chối → 409 kèm lý do | CHU_CUA_HANG | 8 |
 | GET | `/api/danh-muc`, `/api/thuong-hieu` → danh sách (danh mục xếp theo `thuTu`) | công khai | 2 |
-| GET | `/api/san-pham?tuKhoa&danhMucId&thuongHieuId&gioiTinh&nongDo&nhomHuong&giaTu&giaDen&conHang&sapXep&trang&kichThuoc` → `TrangResponse<SanPhamTomTatResponse>`; `sapXep` = `MOI_NHAT` (mặc định) / `GIA_TANG` / `GIA_GIAM` / `TEN` / `DANH_GIA` (lát 10) / `BAN_CHAY` (UI-1); `trang` từ 0, `kichThuoc` ≤ 48 | công khai | 2 |
+| GET | `/api/san-pham?tuKhoa&danhMucId&thuongHieuId&gioiTinh&nongDo&nhomHuong&giaTu&giaDen&conHang&sapXep&trang&kichThuoc` → `TrangResponse<SanPhamTomTatResponse>`; `sapXep` = `MOI_NHAT` (mặc định) / `GIA_TANG` / `GIA_GIAM` / `TEN` / `DANH_GIA` (lát 10) / `BAN_CHAY` (UI-1); `trang` từ 0, `kichThuoc` ≤ 48. (Lát 2 nâng cấp 2026-11-26) mỗi sản phẩm thêm `dungTichNho, giaDungTichNho, dungTichLon, giaDungTichLon` – gợi ý ô tìm đầu trang gọi với `kichThuoc=6` | công khai | 2 |
 | GET | `/api/san-pham/nhom-huong` → các nhóm hương đang bán | công khai | 2 |
 | GET | `/api/san-pham/{slug}` → `SanPhamChiTietResponse` (chỉ biến thể đang bán, không có số tồn; từ UI-3 có thêm `huongDau`, `huongGiua`, `huongCuoi`, null = chưa nhập; `khauHieu` (slogan, null = không có); từ UI-3 nâng cấp 2026-11-24 có `hoSoMuiHuong` = `{muiHuongChinh:[{ten, doManh}], muaDong, muaXuan, muaHe, muaThu, banNgay, banDem, luuHuongGio, toaHuongMet}` hoặc null; **hàng chiết**: ô hồ sơ / tầng tháp hương nào trống thì lấy của sản phẩm chai nguồn, API quản trị thì không); ẩn → 404 | công khai | 2 |
 | GET | `/uploads/**` → ảnh đã tải lên | công khai | 2 |
@@ -1585,12 +1600,10 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 | PUT / DELETE | `/api/dia-chi/{id}` sửa → `DiaChiResponse` / xóa → `{thongBao}`; địa chỉ người khác → 404 | đã đăng nhập | 5 |
 | PUT | `/api/dia-chi/{id}/mac-dinh` → cả sổ địa chỉ | đã đăng nhập | 5 |
 | POST | `/api/don-hang/xem-truoc` `{maGiamGia?}` → `XemTruocDonResponse {gioHang, tamTinh, phiShip, giamGia, tongTien, maGiamGia, moTaGiam, loiMaGiamGia, phiShipChuan, mienPhiShipTu, hanThanhToanPhut, thanhToanOnline}`; mã sai **không** báo lỗi mà trả `loiMaGiamGia` | đã đăng nhập | 5 |
-| POST | `/api/don-hang` `{diaChiId, phuongThuc: COD\|CHUYEN_KHOAN\|VNPAY\|MOMO, maGiamGia?, ghiChu?, tongTienDuKien?}` → 201 `DonHangResponse`; giỏ trống / không đủ hàng / tổng tiền lệch → 409; mã không dùng được → 400 ô `maGiamGia`; (lát 12) cổng chưa cấu hình / số tiền ngoài giới hạn cổng (VNPay 5.000 ₫ – 999.999.999 ₫, MoMo 1.000 ₫ – 50.000.000 ₫) → 400 ô `phuongThuc` | đã đăng nhập | 5, 12 |
+| POST | `/api/don-hang` `{diaChiId, phuongThuc: COD\|CHUYEN_KHOAN\|VNPAY, maGiamGia?, ghiChu?, tongTienDuKien?}` → 201 `DonHangResponse`; giỏ trống / không đủ hàng / tổng tiền lệch → 409; mã không dùng được → 400 ô `maGiamGia`; (lát 12) cổng chưa cấu hình / số tiền ngoài giới hạn cổng (VNPay 5.000 ₫ – 999.999.999 ₫, MoMo 1.000 ₫ – 50.000.000 ₫) → 400 ô `phuongThuc` | đã đăng nhập | 5, 12 |
 | GET | `/api/don-hang/{maDon}` → `DonHangResponse {id, maDon, kenh, trangThai, nguoiNhan, sdtNhan, diaChiGiao, ghiChu, tamTinh, phiShip, giamGia, tongTien, maGiamGia, ngayDat, coTheHuy, muc:[MucDonHangResponse], thanhToan: ThanhToanResponse, lichSu:[LichSuTrangThaiResponse], chuyenKhoan?: ChuyenKhoanResponse {daCauHinh, nganHang, soTaiKhoan, chuTaiKhoan, soTien, noiDung, qrUrl, hanThanhToan}}`; chỉ đơn của mình (khác → 404) | đã đăng nhập | 5 |
-| POST | `/api/don-hang/{maDon}/thanh-toan-online` → `{maDon, phuongThuc, payUrl}` (mỗi lần một mã tham chiếu mới); đơn không phải VNPay/MoMo, đã trả, đã hủy, hết hạn → 409; cổng lỗi → 409 | đã đăng nhập | 12 |
-| POST | `/api/don-hang/{maDon}/kiem-tra-thanh-toan` → `DonHangResponse`; chưa nhận IPN thì hỏi cổng trước (lỗi khi hỏi không làm hỏng kết quả) | đã đăng nhập | 12 |
+| POST | `/api/don-hang/{maDon}/thanh-toan-online` → `{maDon, phuongThuc, payUrl}` (mỗi lần một mã tham chiếu mới); đơn không phải VNPay, đã trả, đã hủy, hết hạn → 409; cổng lỗi → 409 | đã đăng nhập | 12 |
 | GET | `/api/thanh-toan/vnpay/ipn?vnp_…` → `{RspCode, Message}`: 00 đã ghi nhận (cả thanh toán thất bại), 01 không có đơn, 02 đã ghi nhận trước đó, 04 sai số tiền, 97 sai chữ ký, 99 lỗi | công khai (VNPay gọi) | 12 |
-| POST | `/api/thanh-toan/momo/ipn` JSON của MoMo → 204 (sai chữ ký / không khớp: bỏ qua, ghi log; lỗi phía mình → 500 để MoMo gửi lại) | công khai (MoMo gọi) | 12 |
 | GET / POST | `/api/quan-tri/ma-giam-gia?tuKhoa&trang&kichThuoc` → `TrangResponse<MaGiamGiaResponse>` (có `daDung, tinhTrang` = `CHUA_BAT_DAU` / `DANG_AP_DUNG` / `HET_LUOT` / `HET_HAN`, `moTa`) / thêm `{ma, loai, giaTri, giamToiDa?, donToiThieu?, ngayBatDau, ngayHetHan, soLuot}` → 201 | CHU_CUA_HANG | 5 |
 | PUT / DELETE | `/api/quan-tri/ma-giam-gia/{id}`; xóa mã đã gắn với đơn → 409 | CHU_CUA_HANG | 5 |
 | POST / PUT | (nâng cấp 2026-11-20) `/api/quan-tri/ma-giam-gia[/{id}]` thêm `congKhai?` (bỏ trống = mã riêng); `MaGiamGiaResponse` thêm `congKhai`. Xóa mã đang gắn banner → banner bỏ gắn mã | CHU_CUA_HANG | 5 |
@@ -1622,8 +1635,8 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 | GET | `/api/quan-tri/doi-tra?buoc&hinhThuc&tuKhoa&trang&kichThuoc` (việc đang chờ: cũ nhất trước) · `/dem` → `{CHO_DUYET, CHO_KIEM_TRA, CHO_HOAN_TAT, HOAN_TAT, TU_CHOI}` | NV_BAN_HANG, NV_KHO | 9 |
 | GET | `/api/quan-tri/doi-tra/{id}` → `YeuCauDoiTraQuanTriResponse {yeuCau, don: DonHangResponse, taiKhoan, conHoanDuoc, soNgayDoiTra, thaoTac:[DUYET, TU_CHOI, KIEM_TRA, HOAN_TAT], luuY}` | NV_BAN_HANG, NV_KHO | 9 |
 | POST | `/api/quan-tri/doi-tra/{id}/duyet` `{phanHoi?}` · `/tu-choi` `{phanHoi}` (bắt buộc) | NV_BAN_HANG | 9 |
-| POST | `/api/quan-tri/doi-tra/{id}/kiem-tra` `{ghiChu?, muc:[{mucDoiTraId, soHong}]}` (lỗi từng dòng ở ô `soHong.<id>`) | NV_KHO | 9 |
-| POST | (nâng cấp 2026-11-24) `/api/quan-tri/doi-tra/{id}/sua-kiem-tra` `{ghiChu (lý do, bắt buộc), muc:[{mucDoiTraId, soHong}]}` → `YeuCauDoiTraQuanTriResponse` (thao tác `SUA_KIEM_TRA`); chưa kiểm tra / đã từ chối → 409; thiếu lý do → 400 ô `ghiChu`; không đổi số nào → 400 ô `muc`; thêm chai hỏng vượt số còn trong kho → 400 ô `soHong.<id>` | NV_KHO | 9 |
+| POST | `/api/quan-tri/doi-tra/{id}/kiem-tra` `{ghiChu?, phiShipHoanVe, muc:[{mucDoiTraId, soHong}]}` (lỗi từng dòng ở ô `soHong.<id>`); (nâng cấp 2026-11-26) thiếu / âm `phiShipHoanVe` → 400 ô `phiShipHoanVe` (0 = không mất phí); `YeuCauDoiTraResponse.phiShipHoanVe` chỉ trả cho nhân viên | NV_KHO | 9 |
+| POST | (nâng cấp 2026-11-24) `/api/quan-tri/doi-tra/{id}/sua-kiem-tra` `{ghiChu (lý do, bắt buộc), phiShipHoanVe? (2026-11-26: trống = giữ số cũ), muc:[{mucDoiTraId, soHong}]}` → `YeuCauDoiTraQuanTriResponse` (thao tác `SUA_KIEM_TRA`); chưa kiểm tra / đã từ chối → 409; thiếu lý do → 400 ô `ghiChu`; không đổi số nào → 400 ô `muc`; thêm chai hỏng vượt số còn trong kho → 400 ô `soHong.<id>` | NV_KHO | 9 |
 | POST | `/api/quan-tri/doi-tra/{id}/hoan-tat` hoàn tiền `{soTienHoan, ghiChu?}` / đổi hàng `{muc:[{bienTheId, soLuong}], nhanTaiQuay?, nguoiNhan?, sdtNhan?, diaChiGiao?, ghiChu?}`; kho chưa kiểm tra / COD chưa đối soát → 409 | NV_BAN_HANG | 9 |
 | POST | `/api/quan-tri/don-hang/{id}/hoan-tien` `{ghiChu?}` – đơn DA_HUY đã nhận tiền, hoàn toàn bộ số còn lại (thao tác `HOAN_TIEN`) | NV_BAN_HANG | 9 |
 | GET | `/api/san-pham/{slug}/danh-gia?soSao&trang&kichThuoc` (mặc định 5, ≤ 50) → `DanhGiaSanPhamResponse {diemTrungBinh (null = chưa có), soDanhGia, theoSao: {"5": n … "1": n}, soDaAn, danhSach: TrangResponse<DanhGiaResponse {id, hoTen, soSao, noiDung, ngayTao, ngaySua, traLoi, ngayTraLoi}>}`, mới nhất trước; sản phẩm ẩn → 404 | công khai | 10 |
@@ -1646,7 +1659,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 | GET | `/api/quan-tri/nguoi-dung/{id}` → `ChiTietNguoiDungResponse {nguoiDung, thongKe {soDon, soDonHuy, soDonDaNhan, soDonDangXuLy, lanDatGanNhat, tongDaTra, soDiaChi, soDanhGia}, donGanDay:[DonHangTomTatResponse] (5), thaoTac:[DOI_VAI_TRO, KHOA \| MO_KHOA], luuY}`; tài khoản của mình → `thaoTac` rỗng | CHU_CUA_HANG | 11 |
 | POST | `/api/quan-tri/nguoi-dung` `{hoTen, email, soDienThoai?, vaiTro: NV_BAN_HANG\|NV_KHO\|CHU_CUA_HANG, matKhau}` → 201 `ChiTietNguoiDungResponse`; email trùng → 409 ô `email`; `KHACH_HANG` → 400 ô `vaiTro` | CHU_CUA_HANG | 11 |
 | PUT | `/api/quan-tri/nguoi-dung/{id}/vai-tro` `{vaiTro}` · POST `/{id}/khoa` · `/{id}/mo-khoa` → `ChiTietNguoiDungResponse`; tài khoản của mình → 403; đã ở trạng thái / vai trò đó → 409 | CHU_CUA_HANG | 11 |
-| GET | `/api/quan-tri/bao-cao?tuNgay&denNgay` (yyyy-MM-dd, tính cả 2 ngày, trống = 30 ngày gần nhất, ≤ 731 ngày) → `BaoCaoResponse {tuNgay, denNgay, theo: NGAY\|THANG (> 62 ngày), tien, kyTruoc: Tien {tuNgay, denNgay, tienNhan, tienHoan, doanhThu, soDonCoTien, giaTriTrungBinh, soDonDat}, bieuDo:[{moc, tienNhan, tienHoan, doanhThu, soDon}], theoKenh / theoPhuongThuc:[{ma, soDon, tienNhan, tienHoan, doanhThu}], donHang {soDonDat, soDonThanhCong, soDonDangXuLy, soDonHuy, theoTrangThai}, sanPhamBanChay:[{sanPhamId, ten, slug, thuongHieu, anh, dangBan, soLuongBan, soLuongTra, soLuongThuc, doanhSoNiemYet, giamGia, doanhSoThuc}] (≤ 10), khachHang {khachMoi, khachMua}, tonKho {nguongCanhBao, soBienTheDangBan, soSapHet, soHetHang, tongChai, dangGiu, giaTriTon}, choThuHo {soDon, soTien}}`; từ > đến → 400 ô `denNgay` | CHU_CUA_HANG | 11 |
+| GET | `/api/quan-tri/bao-cao?tuNgay&denNgay` (yyyy-MM-dd, tính cả 2 ngày, trống = 30 ngày gần nhất, ≤ 731 ngày) → `BaoCaoResponse {tuNgay, denNgay, theo: NGAY\|THANG (> 62 ngày), tien, kyTruoc: Tien {tuNgay, denNgay, tienNhan, tienHoan, doanhThu, soDonCoTien, giaTriTrungBinh, soDonDat}, bieuDo:[{moc, tienNhan, tienHoan, doanhThu, soDon}], theoKenh / theoPhuongThuc:[{ma, soDon, tienNhan, tienHoan, doanhThu}], donHang {soDonDat, soDonThanhCong, soDonDangXuLy, soDonHuy, theoTrangThai}, sanPhamBanChay:[{sanPhamId, ten, slug, thuongHieu, anh, dangBan, soLuongBan, soLuongTra, soLuongThuc, doanhSoNiemYet, giamGia, doanhSoThuc}] (≤ 10), khachHang {khachMoi, khachMua}, tonKho {nguongCanhBao, soBienTheDangBan, soSapHet, soHetHang, tongChai, dangGiu, giaTriTon}, choThuHo {soDon, soTien}, chiPhi {tong, hangHong {soChai, tien}, shipHoanVe {soKien, tien, soChuaNhap}, shipMienPhi {soDon, tien}} (nâng cấp 2026-11-26)}`; từ > đến → 400 ô `denNgay` | CHU_CUA_HANG | 11 |
 | POST | `/api/quan-tri/kho/phieu` JSON `{bienTheId, loai: HANG_HONG\|KIEM_KE, soLuong, lyDo?}`, hoặc multipart ô `phieu` (JSON) + `anh` (chỉ HANG_HONG) → 201 `{thongBao, bienDong?, tonKho, canhBao?}` (bổ sung 2026-11-17: bỏ `NHAP_KHO`, `nhaCungCap`, `soLo`, `chungTu` – nhập kho dùng phiếu nhập) | NV_KHO | 3 |
 | POST | `/api/quan-tri/kho/phieu-nhap` `{nhaCungCap, soChungTu?, ngayChungTu?, ghiChu?, muc:[{bienTheId, soLuong}]}` (1–50 dòng, SL 1–100.000) → 201 `PhieuNhapResponse {id, maPhieu, nhaCungCap, soChungTu, ngayChungTu, ghiChu, soDong, tongSoLuong, nguoiLap, thoiGian, dong:[{bienTheId, sanPhamId, tenSanPham, thuongHieu, sku, dungTichMl, soLuong, tonSau}]}`; cùng NCC + số chứng từ đã nhập → 400 ô `soChungTu` (kèm mã phiếu cũ); không số chứng từ + không ghi chú → 400 ô `ghiChu`; có ngày mà không số → 400 ô `soChungTu`; ngày sau hôm nay → 400 ô `ngayChungTu`; biến thể không có / trùng / hàng chiết → 400 ô `muc[i].bienTheId` | NV_KHO | 3 (bổ sung) |
 | GET | `/api/quan-tri/kho/phieu-nhap?tuKhoa&tuNgay&denNgay&trang&kichThuoc` → `TrangResponse<PhieuNhapTomTatResponse {id, maPhieu, nhaCungCap, soChungTu, ngayChungTu, soDong, tongSoLuong, nguoiLap, thoiGian}>` (mới nhất trước; tuKhoa tìm mã phiếu / NCC / số chứng từ) · `/api/quan-tri/kho/phieu-nhap/{maPhieu}` → `PhieuNhapResponse` (không có → 404) · `/api/quan-tri/kho/nha-cung-cap` → `[String]` tên NCC đã dùng (≤ 50, gần đây trước) | NV_KHO | 3 (bổ sung) |
@@ -1730,7 +1743,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 - (Lát 6) Request JSON có ô đúng / sai **dùng `Boolean`** (không dùng `boolean`): Jackson 3 bật `FAIL_ON_NULL_FOR_PRIMITIVES`, thiếu ô là 400.
 
 - (Lát 7) **Đối chiếu tiền một đơn: `DoiSoatService.apDung(donDaKhoa, soTienNhan, maGD, nguoi)`** (gọi trong giao dịch, trả `khop` + `lyDo`);
-  `DoiSoatService.lyDoKhongDoiSoatDuoc(d)` = null khi đơn đang chờ đối soát. Lát 12 (VNPay / MoMo) và lát 9 (hoàn tiền) dựa vào trạng thái tiền này.
+  `DoiSoatService.lyDoKhongDoiSoatDuoc(d)` = null khi đơn đang chờ đối soát. Lát 12 (VNPay) và lát 9 (hoàn tiền) dựa vào trạng thái tiền này.
   Xử lý nhiều dòng độc lập: `TransactionTemplate` mỗi dòng một giao dịch (mẫu cho các thao tác hàng loạt sau này).
 - (Lát 7) `DonHangService.khachHuy(nguoiDungId, maDon, lyDo)`; nhóm trạng thái phía khách `DonHangService.NhomDonKhach`.
   `DonHangDieuKien.cuaKhach(...)`, `DonHangDieuKien.choDoiSoat(...)` (nạp kèm thanh toán, vận đơn).
@@ -1748,7 +1761,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 
 - (Lát 9) **Đổi trả ở `DoiTraService`** (mẫu giống `XuLyDonService`: khóa yêu cầu → `kiem(y, nv, ThaoTac)` → đổi trạng thái qua method của
   `YeuCauDoiTra`); bước xử lý suy ra bằng `YeuCauDoiTra.buoc()`. Hoàn tiền luôn qua `ThanhToan.hoanTien(soTien, ghiChu)` / `conHoanDuoc()`
-  – lát 12 (VNPay / MoMo) gọi API hoàn của cổng rồi gọi lại hàm này. `DonHang.thoiDiemGiao()` = lúc DA_GIAO (lát 10 dùng để kiểm "đã nhận hàng" khi đánh giá).
+  (mọi cách thanh toán, cả VNPay – hoàn qua API VNPay đã bỏ 2026-12-02). `DonHang.thoiDiemGiao()` = lúc DA_GIAO (lát 10 dùng để kiểm "đã nhận hàng" khi đánh giá).
   `DatHangService.taoDonDoiHang(...)` tạo đơn mới không qua giỏ. `KhoService.nhapTraHong` = NHAP_TRA + HONG cho chai trả về bị hỏng.
 - (Lát 9) `ThongBaoEmailService`: `doiTraDaNhan`, `doiTraDuocDuyet`, `doiTraBiTuChoi`, `doiTraHoanTat`, `daHoanTienDonHuy`. `DonHangQuanTriResponse.doiTra`,
   `ThanhToanResponse.soTienHoan / thoiGianHoan / ghiChuHoan` đã có cho báo cáo lát 11 (doanh thu thực = soTien − soTienHoan).
@@ -1766,15 +1779,14 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 
 - (Lát 11) Quản lý tài khoản ở `QuanLyNguoiDungService` (khóa dòng `NguoiDungRepository.khoaTheoId` → kiểm thao tác → đổi); danh sách lọc bằng
   `NguoiDungDieuKien`. `VaiTro.ten()` = tên tiếng Việt (email, thông báo). Số liệu tiền theo kỳ: `ThanhToanRepository.tienNhan / tienHoan`
-  (lát 12 VNPay / MoMo tự vào báo cáo khi ghi `thoiGianTT`, `DA_THANH_TOAN`). `ThongBaoEmailService.taiKhoanNhanVienMoi`, `vaiTroDaDoi`.
+  (lát 12 VNPay tự vào báo cáo khi ghi `thoiGianTT`, `DA_THANH_TOAN`). `ThongBaoEmailService.taiKhoanNhanVienMoi`, `vaiTroDaDoi`.
 - (Lát 11) Frontend: `components/BieuDoCot.jsx` (biểu đồ cột một chuỗi, `soGon(so)` = 1,5 tr / 500 N), màu biểu đồ `--bieu-do` (#a8711c, đã kiểm
   độ tương phản / độ đậm màu); `utils/nguoiDung.js` (`NHOM_NGUOI_DUNG`, `VAI_TRO_NHAN_VIEN_TAO`, `MOI_VAI_TRO`, `MAU_VAI_TRO`, `VIEC_CUA_VAI_TRO`);
   thẻ số liệu tĩnh dùng `<div>` trong `.the-so-lieu` (nút bấm vẫn là `<button>`).
 
 - (Lát 12) **Thanh toán online ở `ThanhToanOnlineService`**: `dangBat()` (cổng đã có khóa), `lyDoKhongDung(pt, soTien)`, `taoLink`, `ipnVnPay`,
-  `ipnMoMo`, `kiemTraLai`, `kiemTraTheoId` (tác vụ tự hủy gọi trước), **`hoanQuaCong(don, soTien, nguoi)`**: mọi chỗ hoàn tiền đơn VNPay / MoMo gọi hàm này
-  trước `ThanhToan.hoanTien` (đã nối vào `XuLyDonService.hoanTienDonHuy`, `DoiTraService.hoanTat`); trả null với COD / chuyển khoản.
-  Cổng: `integration.payment.VnPayClient`, `MoMoClient` (tạo link, kiểm chữ ký, tra cứu, hoàn), kết quả chung `KetQuaCong`. `PhuongThuc.online()`, `.ten()`.
+  `apDung` (ghi kết quả cổng). Đã bỏ 2026-12-02: `kiemTraLai`, `kiemTraTheoId`, `hoanQuaCong` (tra cứu / hoàn qua API VNPay, lỗi do môi trường sandbox).
+  Cổng: `integration.payment.VnPayClient` (tạo link, kiểm chữ ký IPN), kết quả chung `KetQuaCong`. `PhuongThuc.online()`, `.ten()`.
 - (Lát 12) Mã tham chiếu gửi cổng = `maDon-yyyyMMddHHmmss` (`ThanhToan.maThamChieu`): IPN tách mã đơn ở trước dấu gạch; VNPay cần thời điểm tạo
   khi tra cứu / hoàn nên lấy từ phần sau dấu gạch. Đã trả thì `maThamChieu` = lần trả thành công, `maGiaoDich` = mã GD của cổng (dùng khi hoàn).
 - (Lát 12) Frontend: `moTrangThanhToan(axiosClient, maDon)` trong `utils/donHang.js`; `PHUONG_THUC.*.online`; `ThanhToanResponse.maGiaoDich / ketQuaCong`.
@@ -1858,7 +1870,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 - (Lát 5) VietQR: ảnh lấy từ `https://img.vietqr.io/image/{bin}-{soTK}-compact2.png?amount&addInfo&accountName` (`integration.payment.VietQR`),
   tài khoản đọc từ `app.bank.bin`, `app.bank.account-number`, `app.bank.account-name`, `app.bank.name` (tên hiện cho khách, tùy chọn).
   Chưa khai báo → `chuyenKhoan.daCauHinh = false`: vẫn cho đặt, trang đơn báo khách liên hệ cửa hàng.
-- (Lát 5) VNPay / MoMo hiện ở trang đặt hàng nhưng bị khóa ("Sắp ra mắt"), backend từ chối (lát 12). Email xác nhận đơn để lát 8.
+- (Lát 5) VNPay hiện ở trang đặt hàng nhưng bị khóa ("Sắp ra mắt"), backend từ chối (lát 12). Email xác nhận đơn để lát 8.
 - (Lát 5) `DonHang.nguoiDung` cho phép trống (R10 đổi thành 0..1) để lát 6 tạo đơn tại quầy cho khách lẻ. Đơn chép người nhận / SĐT / địa chỉ
   lúc đặt (không khóa ngoại tới DiaChi). Địa chỉ: tỉnh/thành + phường/xã (2 cấp) + chi tiết, nhập tay; SĐT bắt buộc 10 số; tối đa 10 địa chỉ;
   bỏ tick "mặc định" ở địa chỉ đang mặc định không có tác dụng (phải chọn địa chỉ khác làm mặc định).
@@ -1910,7 +1922,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   bàn giao vận chuyển, đã giao (đơn nhận tại quầy: "hóa đơn mua hàng"), hủy. **Không gửi** khi bắt đầu đóng gói, nhập vận đơn, báo "hoàn về"
   (việc nội bộ), đối soát COD. Lý do hủy NV nhập **được gửi cho khách** (nhãn ô nhập đã ghi rõ); đơn đã trả tiền bị hủy thì thư báo cửa hàng sẽ liên hệ hoàn tiền.
 - (Lát 8) Gmail: thư ghi người gửi `app.mail.ten-nguoi-gui` (HALU Perfume) <`spring.mail.username`>; thời gian chờ SMTP 10 giây. Ảnh QR trong thư là link
-  img.vietqr.io (Gmail tải được). Chưa làm: email cảnh báo sắp hết hàng (lát 3 để ngỏ), email tài khoản nhân viên mới (S13, lát 11), email thanh toán VNPay / MoMo (lát 12).
+  img.vietqr.io (Gmail tải được). Chưa làm: email cảnh báo sắp hết hàng (lát 3 để ngỏ), email tài khoản nhân viên mới (S13, lát 11), email thanh toán VNPay (lát 12).
 - (Lát 8) Dữ liệu thử để lại: khách `khach.thu.lat8.*@example.com` (2 tài khoản), đơn HL2611089P4F, HL261108BF34 (đều đã hủy, đã nhả hàng).
   Sản phẩm thử lát 7 được bật bán tạm rồi ẩn lại.
 
@@ -1927,7 +1939,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 - (Lát 9) **Giá trị hàng trả** = Σ(giá đã mua × số chai trả) × (tạm tính − giảm giá) / tạm tính (chia mã giảm giá theo tỉ lệ, không hoàn phí ship).
   Hoàn tiền: đề xuất số này, NV nhập số thật đã chuyển (1 ₫ … `conHoanDuoc` = đã nhận − đã hoàn). Tiền chưa về cửa hàng (COD còn CHO_THU_HO)
   thì không hoàn được – phải đối soát trước (409). Hoàn nhiều lần vẫn HOAN_TIEN, cộng dồn `soTienHoan` (thêm vòng HOAN_TIEN → HOAN_TIEN).
-  COD / chuyển khoản: NV tự chuyển khoản trả rồi ghi nhận; VNPay / MoMo sẽ gọi API hoàn ở lát 12.
+  Mọi cách thanh toán (cả VNPay, từ 2026-12-02): NV tự chuyển khoản trả rồi ghi nhận.
 - (Lát 9) **Đổi hàng**: NV chọn hàng giao (mặc định đúng biến thể khách trả, đổi được sang sản phẩm khác), tạo đơn mới: kênh như đơn gốc
   (nhận tại quầy → CUA_HANG), gắn tài khoản khách, địa chỉ mặc định của đơn gốc, **không phí ship**, `giamGia` = giá trị hàng trả (≤ tiền hàng mới),
   COD thu phần chênh lệch; đơn **đã xác nhận ngay**, giữ / trừ kho theo luồng S20 (nhận tại quầy: đi thẳng tới DA_GIAO). Hàng đổi rẻ hơn: **không hoàn phần dư**.
@@ -1943,8 +1955,8 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 - (Lát 9) **Có 2 phiên Claude cùng làm lát 9 lúc 11:35–11:43 và ghi đè file của nhau**; phiên được giữ đã đọc lại, biên dịch và thử API toàn bộ.
   `XuLyDonService.hoanTienDonHuy` là bản của phiên kia (khớp thiết kế, giữ nguyên).
 - (Lát 9 nâng cấp 2026-11-20, người dùng chốt) **Tài khoản nhận tiền hoàn** lưu trên `YeuCauDoiTra` (`nganHangNhan`, `soTaiKhoanNhan`,
-  `chuTaiKhoanNhan`, `anhQrNhan` – cột mới, tự thêm nhờ `ddl-auto=update`; đã sửa sơ đồ lớp, S10, S18). Bắt buộc khi `hinhThuc = HOAN_TIEN` và
-  đơn trả bằng COD / chuyển khoản (`DieuKienDoiTraResponse.canTaiKhoanHoan`); đơn VNPay / MoMo hoàn qua cổng nên không hỏi; đổi hàng không hỏi
+  `chuTaiKhoanNhan`, `anhQrNhan` – cột mới, tự thêm nhờ `ddl-auto=update`; đã sửa sơ đồ lớp, S10, S18). Bắt buộc khi `hinhThuc = HOAN_TIEN`
+  (`DieuKienDoiTraResponse.canTaiKhoanHoan`, từ 2026-12-02 luôn true – đơn VNPay cũng hoàn tay); đổi hàng không hỏi
   (gửi kèm cũng bỏ qua). Hợp lệ = đủ 3 ô (ngân hàng gõ tự do có gợi ý, số TK 6–20 ký tự chữ / số – bỏ khoảng trắng, dấu chấm, gạch; chủ TK
   in hoa) **hoặc** ảnh QR (multipart ô `qr`, lưu `/uploads/doi-tra/`), hoặc cả hai. Thiếu → 400 ô `taiKhoanNhan`; điền dở → 400 từng ô
   `nganHang` / `soTaiKhoan` / `chuTaiKhoan`. Khách **không sửa** được sau khi gửi (sai thì nhân viên liên hệ). Yêu cầu gửi trước nâng cấp không có
@@ -1962,8 +1974,15 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   phiếu kiểm kê / hàng hỏng ở trang Tồn kho. Tính lại `ketQuaKiemTra`; lần sửa ghi nối vào `ghiChuKiemTra` ("Sửa giờ ngày – người: tên sp hỏng a → b.
   Lý do: …", giữ 500 ký tự mới nhất; không thêm cột mới). **Không đổi tiền**: số đã hoàn / đơn đổi giữ nguyên (giá trị hàng trả không phụ thuộc số
   chai hỏng); muốn hoàn thêm / bớt thì xử lý ngoài. Không gửi email cho khách; khách thấy số chai hỏng mới ở `ChiTietDoiTra`.
+- (Lát 9 nâng cấp 2026-11-26, người dùng yêu cầu) **Phí ship hoàn về** `YeuCauDoiTra.phiShipHoanVe` (Long, ₫): số cửa hàng thực trả cho kiện hàng về
+  (khách gửi "người nhận trả cước"), NV kho nhập lúc kiểm tra – **bắt buộc**, 0 … 10.000.000, 0 = không mất phí (khách tự trả / mang tới quầy).
+  Sửa được ở "Sửa kết quả kiểm tra" (trống = giữ số cũ; chỉ đổi phí cũng là một lần sửa, ghi "phí ship hoàn về a → b" vào `ghiChuKiemTra`).
+  Là **chi phí nội bộ**: chỉ nhân viên thấy (khách nhận `null`), **không** trừ vào tiền hoàn / giá trị đổi hàng. Yêu cầu đã kiểm tra trước nâng cấp:
+  `null` = "chưa nhập", kho bổ sung bằng "Sửa kết quả kiểm tra". Thống kê chi phí hao hụt đổi trả (phí ship hoàn về + giá trị chai hỏng): đã làm
+  ở Báo cáo (lát 11 nâng cấp 2026-11-26).
 - (Lát 9 nâng cấp 2026-11-20, người dùng chốt) **Hàng trả: khách tự gửi qua đơn vị bất kỳ, chọn "người nhận trả cước", cửa hàng chịu phí**
-  và trả khi nhận kiện – phí này là chi phí ngoài, **không đưa vào hệ thống** (không trừ / cộng vào tiền hoàn, không có bước hoàn phí ship).
+  và trả khi nhận kiện – phí này là chi phí ngoài, ~~**không đưa vào hệ thống**~~ → **từ 2026-11-26 có ghi lại** `phiShipHoanVe` để thống kê
+  (vẫn không trừ / cộng vào tiền hoàn, không có bước hoàn phí ship cho khách).
   Nơi nhận: `service.NoiNhanHangTra` đọc `app.doi-tra.nhan-hang.nguoi-nhan`, `.so-dien-thoai`, `.dia-chi` (tên, SĐT là thông tin cá nhân nên chỉ để
   ở `application-local.properties`, file `.example` để trống; chữ có dấu ghi `\uXXXX`). Thiếu một trong ba → `daCauHinh = false`, email và trang
   khách báo "liên hệ cửa hàng để nhận địa chỉ". Ô "lời nhắn thêm" lúc duyệt giờ để trống mặc định (hướng dẫn, địa chỉ, cước đã có sẵn trong thư).
@@ -2023,26 +2042,39 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   khác nhau có đơn chưa hủy (khách lẻ tại quầy không tính). Tồn kho, giá trị tồn (tồn thực × giá niêm yết, chưa có giá vốn) là số hiện tại.
   Cộng số trong Java (dữ liệu nhỏ, chạy trên máy cá nhân). Tải CSV làm ở trình duyệt (có BOM để Excel đọc tiếng Việt). Chưa có: lợi nhuận / giá vốn,
   báo cáo theo nhân viên, xuất Excel / PDF.
+- (Lát 11 nâng cấp 2026-11-26, người dùng yêu cầu) **Chi phí cửa hàng tự chịu** `BaoCaoResponse.chiPhi` – khoản chủ cửa hàng trả trực tiếp,
+  **báo riêng, không trừ vào doanh thu thực / tiền hoàn** (không đổi `tien`, `bieuDo`, `kyTruoc`); không so với kỳ trước. Ba khoản:
+  1. **Chai hỏng do khách trả** = Σ `MucDoiTra.soHong` × `MucDonHang.donGia` (giá bán trên đơn, chưa trừ mã – chưa có giá vốn), theo
+     `YeuCauDoiTra.ngayKiemTra` trong kỳ, bỏ yêu cầu TU_CHOI; số chai hỏng sửa sau ("Sửa kết quả kiểm tra") lấy số hiện tại.
+  2. **Phí ship hàng trả về** = Σ `YeuCauDoiTra.phiShipHoanVe` theo `ngayKiemTra` (kể cả yêu cầu bị từ chối sau kiểm tra – cước đã trả);
+     `soKien` = số yêu cầu phí > 0, `soChuaNhap` = đã kiểm tra mà phí `null` (trước nâng cấp lát 9 ngày 2026-11-26) – không cộng tiền, thẻ hiện cam nhắc kho bổ sung.
+  3. **Phí ship đơn miễn phí giao** = Σ `VanDon.phiShip` (phí thật trả đơn vị vận chuyển) của vận đơn tạo trong kỳ (`VanDon.ngayTao`) mà
+     `DonHang.phiShip = 0` (đơn từ `app.order.mien-phi-ship-tu` hoặc NV nhập 0 ở đơn tại quầy giao tận nơi), bỏ đơn đổi hàng (`YeuCauDoiTra.donDoi`, không
+     phải chính sách miễn phí ship); tính cả đơn sau đó hoàn về / hủy (cước vẫn trả). Đơn khách tự trả ship không tính (kể cả khi phí thật cao hơn).
+  Chưa tính: phí ship đơn đổi hàng, cước chiều về của đơn giao thất bại (hệ thống không ghi), hàng hỏng trong kho không do khách trả.
+  `chiPhi {tong, hangHong {soChai, tien}, shipHoanVe {soKien, tien, soChuaNhap}, shipMienPhi {soDon, tien}}`.
 - (Lát 11) Dữ liệu thử để lại: `nv.thu.lat11.*@example.com` (2), `nvkho.thu.lat11.*@example.com` (tất cả đã khóa), khách `khach.thu.lat11.134601@example.com`
   với đơn tại quầy HL2611084BU2 (đã giao, 1 chai sản phẩm thử lát 7) và HL261109U95Y (3 chai, mã `THU11HOAN*` giảm 10 %, đã đối soát, 2 yêu cầu
   trả 1 chai đã hoàn 450.000 ₫ mỗi lần; 2 chai đã nhập lại kho). Đánh giá thử đã xóa; sản phẩm thử lát 7 (cả biến thể) bật bán tạm rồi trả như cũ.
-- (Lát 12) **Hạn thanh toán VNPay / MoMo = `app.order.hold-minutes` (30 phút)** như chuyển khoản: link VNPay có `vnp_ExpireDate`, MoMo `orderExpireTime`
-  cùng hạn; quá hạn tác vụ hỏi cổng lần cuối rồi tự hủy, nhả hàng. **MoMo chỉ nhận ví** (`captureWallet`), không ATM / thẻ qua MoMo.
+- (Lát 12) **Hạn thanh toán VNPay = `app.order.hold-minutes` (30 phút)** như chuyển khoản: link VNPay có `vnp_ExpireDate`
+  cùng hạn; quá hạn thì tự hủy, nhả hàng (bỏ bước hỏi cổng lần cuối 2026-12-02).
   Thanh toán thất bại / bỏ dở: khách bấm "Thanh toán lại" (mã tham chiếu mới; link cũ nếu khách vẫn trả thì vẫn được ghi nhận).
-- (Lát 12) Khác S8: thêm bước **tra cứu cổng khi chưa có IPN** (xem ghi chú dưới S8). Return URL chung `app.vnpay.return-url` / `app.momo.return-url`
+- (Lát 12) Return URL `app.vnpay.return-url`
   = `http://localhost:3000/thanh-toan/ket-qua` (trình duyệt của khách mở nên để localhost được); chỉ IPN cần ngrok. VNPay: khai báo IPN URL
-  `<app.public-base-url>/api/thanh-toan/vnpay/ipn` ở trang quản lý merchant sandbox; MoMo gửi `ipnUrl` kèm mỗi lần (chưa đặt `app.public-base-url`
-  thì dùng `http://localhost:8080`, IPN không tới nhưng tra cứu vẫn chạy).
-- (Lát 12) Đơn VNPay / MoMo **trả thành công thì tự xác nhận** (như chuyển khoản đã đối soát), lịch sử ghi "Hệ thống"; không đối soát tay
+  `https://<tên miền ngrok>/api/thanh-toan/vnpay/ipn` một lần ở trang quản lý merchant sandbox (không bật ngrok thì IPN không tới, đơn không tự cập nhật).
+- (Lát 12) Đơn VNPay **trả thành công thì tự xác nhận** (như chuyển khoản đã đối soát), lịch sử ghi "Hệ thống"; không đối soát tay
   (trang Đối soát đã loại). **Tiền về sau khi đơn đã hủy** (quá hạn / khách hủy): ThanhToan vẫn DA_THANH_TOAN, đơn giữ DA_HUY, email "cửa hàng sẽ
-  hoàn tiền", trang quản trị hiện nút Hoàn tiền (hoàn qua cổng). Khách trả hai lần cho cùng đơn (hai link) – lần sau chỉ ghi log, chưa tự hoàn.
-- (Lát 12) Hoàn tiền VNPay: hoàn đủ lần đầu = loại 02, còn lại 03 (một phần); `vnp_CreateBy` = tên người làm bỏ dấu. MoMo hoàn bằng `orderId` mới
-  `maDon-H<thời điểm>`. Gọi cổng trong giao dịch đang khóa đơn (cổng từ chối → 409, không ghi gì). Form hoàn tiền ở quản trị đổi chữ thành
-  "Hoàn … qua VNPay / MoMo", ô ghi chú thành tùy chọn.
-- (Lát 12) Khóa thật đặt trong `application-local.properties` (`app.vnpay.tmn-code`, `hash-secret`; `app.momo.partner-code`, `access-key`, `secret-key`);
-  `app.vnpay.api-url` mặc định sandbox. Thiếu khóa thì cổng đó bị khóa ở trang đặt hàng. Thử: bộ khóa test công khai của MoMo
-  (partnerCode `MOMO`) chạy được với `test-payment.momo.vn`.
+  hoàn tiền", trang quản trị hiện nút Hoàn tiền (nhân viên liên hệ khách lấy số tài khoản, chuyển khoản trả rồi ghi nhận). Khách trả hai lần cho cùng đơn (hai link) – lần sau chỉ ghi log, chưa tự hoàn.
+- (Lát 12, **bỏ 2026-12-02**) Hoàn tiền qua API VNPay (refund 02 / 03) và tra cứu (querydr) – **lỗi do môi trường sandbox của VNPay**: API `merchant_webapi` (querydr / refund) luôn lỗi – tra cứu trả 99 "Unexpected error" với mọi yêu cầu, hoàn tiền trả HTTP 500.
+  Đơn VNPay giờ hoàn tay như chuyển khoản: form hoàn tiền giống COD / chuyển khoản, khách đổi trả phải nhập tài khoản nhận tiền.
+  Bỏ luôn API `POST /api/don-hang/{maDon}/kiem-tra-thanh-toan` (trang kết quả / nút "kiểm tra lại" chỉ đọc lại đơn) và cấu hình `app.vnpay.api-url`.
+- (Lát 12) Khóa thật đặt trong `application-local.properties` (`app.vnpay.tmn-code`, `hash-secret`). Thiếu khóa thì VNPay bị khóa ở trang đặt hàng.
 - (Lát 12) Dữ liệu thử nằm ở CSDL riêng **`halu_test`** (không đụng `halu_perfume`), xóa được bằng `DROP DATABASE halu_test`.
+- (Lát 12, **2026-12-01**) **Bỏ MoMo, chỉ giữ VNPay** (người dùng chốt, để đơn giản: một cổng, một chỗ khai IPN). Đã gỡ `MoMoClient`,
+  `PhuongThuc.MOMO`, IPN `/api/thanh-toan/momo/ipn`, cấu hình `app.momo.*` và `app.public-base-url` (chỉ MoMo dùng); trang đặt hàng còn COD,
+  chuyển khoản QR, VNPay. Trước khi gỡ đã kiểm CSDL `halu_perfume`: không có đơn MoMo nào. Cột `thanh_toan.phuong_thuc` có thể còn giá trị
+  `MOMO` trong `enum(...)` (Hibernate không tự bỏ), vô hại. "MoMo (ví)" trong danh sách nơi khách **nhận tiền hoàn** (đổi trả) vẫn giữ – đó là
+  tài khoản của khách, không phải cổng thanh toán.
 
 - (Lát 13) **Không cần `ALTER TABLE` tay**: Hibernate 7 (`ddl-auto=update`) tự thêm `XUAT_CHIET`, `NHAP_CHIET` vào cột `enum(...)` `bien_dong_kho.loai`
   (đã kiểm trên `halu_perfume` sau khi backend tự khởi động lại). Quyết định lát 3 "phải ALTER tay" không còn đúng với bản Hibernate hiện tại;
@@ -2384,6 +2416,8 @@ Cách làm mỗi lát UI: xem ảnh frame → so với trang đang có → dựn
     ở mép phải (xếp dọc trên điện thoại: nhạt dần từ ảnh xuống), chữ trắng – `.tc-gia-tri` vào nhóm biến chữ sáng của dải navy.
   - Bài viết chưa có ảnh đại diện → thẻ bài viết chỉ có ngày, tiêu đề, tóm tắt, nút "Đọc tiếp" (thêm ảnh bài viết cân nhắc ở UI-4).
   - Lời chào / giá trị là chữ cố định trong code (không lấy từ BaiViet).
+  - (Sửa 2026-11-26) Tiêu đề mục trên dải nền bạc (`.tc-nen-bac`: Sản phẩm nổi bật, Bài viết mới) bị dạt trái trên màn rộng vì quy tắc
+    margin của `.tc-tieu-de` đè `margin-inline: auto` → thêm `.giao-dien-khach .noi-dung .tc-nen-bac > .tc-tieu-de { margin-inline: auto }`.
 - [x] UI-2 Danh sách sản phẩm, gợi ý – `DanhSachSanPham.jsx` dựng lại theo frame Products List: breadcrumb, tiêu đề giữa màu nhấn
   ("Tất cả sản phẩm" / tên danh mục / `Kết quả cho “từ khóa”`) + **đường kẻ nhấn 1px**, thanh **"Lọc theo"** dạng chữ + mũi tên
   (Danh mục · Nhóm hương · Giới tính · Thương hiệu · Nồng độ · Khoảng giá · ô "Còn hàng"), **"Sắp xếp"** bên phải; hàng "N sản phẩm"
@@ -2523,7 +2557,7 @@ Cách làm mỗi lát UI: xem ảnh frame → so với trang đang có → dựn
     cấu trúc: đoạn trước `##` / `###` đầu tiên → chữ trên ảnh lớn; `## ` → mục (tiêu đề giữa); `### ` → cột (Giới thiệu) / khối đánh số
     01–06 ảnh xen kẽ trái phải (Dịch vụ, ảnh Figma dùng lần lượt, quá 6 thì lặp); chữ sau `---` → lời kết. Tóm tắt (`tomTat`) bỏ dòng `---`.
   - **Chưa có bài slug `gioi-thieu` / `dich-vu`** (hoặc đang ẩn) thì hiện **nội dung mặc định** viết sẵn trong `utils/noiDungMacDinh.js`
-    (chỉ nói những gì web thật sự có: gợi ý mùi hương, nhiều dung tích, đánh giá của người đã mua, VNPay / MoMo / QR / COD, giao hàng, đổi trả)
+    (chỉ nói những gì web thật sự có: gợi ý mùi hương, nhiều dung tích, đánh giá của người đã mua, VNPay / QR / COD, giao hàng, đổi trả)
     thay cho thông báo "Không tìm thấy bài viết" của UI-0. Quản trị tạo bài loại GIOI_THIEU đúng slug là trang dùng bài đó.
   - API công khai `/api/bai-viet` thêm `tuKhoa` (tiêu đề + nội dung) và `sapXep=CU_NHAT`; thay truy vấn `dangHien` bằng Specification.
   - "Filter by Category" của Figma bỏ (tin tức không có danh mục). Ảnh xen giữa bài viết (frame Blog page) **chưa làm** – nội dung vẫn là

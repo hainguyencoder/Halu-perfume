@@ -31,7 +31,7 @@ halu-perfume-web/
 │       │   ├── dto/request|response dữ liệu vào / ra API
 │       │   ├── config/              cấu hình (bảo mật, CORS…)
 │       │   ├── security/            đăng nhập bằng JWT
-│       │   ├── integration/         VNPay, MoMo, VietQR, GHN, mail, lưu file
+│       │   ├── integration/         VNPay, VietQR, GHN, mail, lưu file
 │       │   ├── scheduler/           hủy đơn quá hạn giữ hàng
 │       │   └── exception/           xử lý lỗi chung
 │       └── resources/
@@ -78,7 +78,7 @@ Mỗi package backend có file `package-info.java` ghi rõ vai trò.
    | `app.admin.email` / `app.admin.password` | tài khoản **chủ cửa hàng** tự tạo ở lần chạy đầu (mật khẩu ≥ 8 ký tự) |
 
    Tùy chọn: `app.bank.*` (mã BIN ngân hàng, số tài khoản, tên chủ tài khoản) để đơn chuyển khoản hiện mã QR.
-   Để trống thì vẫn đặt được đơn chuyển khoản, chỉ là không có QR. Các dòng Gmail, VNPay, MoMo, GHN chưa cần (làm ở lát sau).
+   Để trống thì vẫn đặt được đơn chuyển khoản, chỉ là không có QR. Các dòng Gmail, VNPay, GHN chưa cần (làm ở lát sau).
    File này đã nằm trong `.gitignore`, không bị đưa lên GitHub.
 3. **Cài thư viện frontend**:
    ```

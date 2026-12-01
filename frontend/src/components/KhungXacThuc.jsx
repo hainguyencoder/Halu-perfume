@@ -8,7 +8,7 @@ const LOI_ICH = [
   'Theo dõi đơn hàng và lịch sử mua',
   'Lưu sản phẩm yêu thích, sổ địa chỉ giao hàng',
   'Đánh giá sản phẩm đã mua, gửi yêu cầu đổi trả',
-  'Thanh toán VNPay, MoMo, chuyển khoản QR hoặc khi nhận hàng',
+  'Thanh toán VNPay, chuyển khoản QR hoặc khi nhận hàng',
 ]
 
 export default function KhungXacThuc({ tieuDe, moTa, children }) {

@@ -15,6 +15,7 @@ import java.util.Map;
  *   <li>donHang: đơn đặt trong kỳ, theo trạng thái hiện tại.</li>
  *   <li>sanPhamBanChay: hàng của đơn đặt trong kỳ đã tới tay khách, trừ chai đã trả lại; tối đa 10 sản phẩm.</li>
  *   <li>tonKho, choThuHo: số hiện tại (không theo kỳ).</li>
+ *   <li>chiPhi (lát 11 nâng cấp 2026-11-26): chi phí cửa hàng tự chịu trong kỳ, tính riêng – không trừ vào doanh thu thực.</li>
  * </ul>
  */
 public record BaoCaoResponse(
@@ -30,7 +31,8 @@ public record BaoCaoResponse(
         List<SanPhamBanChay> sanPhamBanChay,
         Khach khachHang,
         TonKho tonKho,
-        ChoThuHo choThuHo
+        ChoThuHo choThuHo,
+        ChiPhi chiPhi
 ) {
     /** soDonCoTien = số đơn có tiền về trong kỳ; giaTriTrungBinh = tienNhan / soDonCoTien. */
     public record Tien(LocalDate tuNgay, LocalDate denNgay, long tienNhan, long tienHoan, long doanhThu,
@@ -69,5 +71,23 @@ public record BaoCaoResponse(
 
     /** COD shipper / quầy đã thu nhưng chưa đối soát: chưa tính vào doanh thu. */
     public record ChoThuHo(long soDon, long soTien) {
+    }
+
+    /**
+     * Chi phí cửa hàng tự chịu (chủ cửa hàng trả trực tiếp, không trừ vào doanh thu thực), tong = cộng 3 khoản:
+     * hangHong = chai hỏng trong hàng khách trả (theo giá bán trên đơn, ngày kho kiểm tra);
+     * shipHoanVe = phí ship kiện hàng khách gửi trả (kho nhập lúc kiểm tra; soChuaNhap = yêu cầu chưa nhập phí);
+     * shipMienPhi = phí ship thật trả đơn vị vận chuyển cho đơn khách được miễn phí giao (ngày tạo vận đơn).
+     */
+    public record ChiPhi(long tong, HangHong hangHong, ShipHoanVe shipHoanVe, ShipMienPhi shipMienPhi) {
+    }
+
+    public record HangHong(long soChai, long tien) {
+    }
+
+    public record ShipHoanVe(long soKien, long tien, long soChuaNhap) {
+    }
+
+    public record ShipMienPhi(long soDon, long tien) {
     }
 }

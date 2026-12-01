@@ -75,7 +75,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/gio-hang/tam").permitAll()
                         // Lát 12: cổng thanh toán gọi về (máy chủ gọi máy chủ, không có token); tự kiểm chữ ký
                         .requestMatchers(HttpMethod.GET, "/api/thanh-toan/vnpay/ipn").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/thanh-toan/momo/ipn").permitAll()
                         .requestMatchers("/api/quan-tri/**").hasAnyRole("CHU_CUA_HANG", "NV_BAN_HANG", "NV_KHO")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o

@@ -22,12 +22,12 @@ import java.time.LocalDateTime;
 /**
  * Bản ghi tiền của đơn (R14: mỗi đơn đúng 1 bản ghi). Trạng thái theo sơ đồ trạng thái Thanh toán.
  * noiDungCK = mã đơn: khách ghi vào nội dung chuyển khoản để nhân viên đối soát (lát 7).
- * hanThanhToan (thêm so với drawio): hạn trả tiền của cách trả trước (chuyển khoản, VNPay, MoMo); COD = null.
+ * hanThanhToan (thêm so với drawio): hạn trả tiền của cách trả trước (chuyển khoản, VNPay); COD = null.
  * Quá hạn mà vẫn CHUA_THANH_TOAN thì tác vụ HuyDonQuaHanScheduler hủy đơn, nhả hàng.
  * Lát 6: xacNhanChuyenKhoan (đơn tại quầy NV thấy tiền đã vào), ghiDaThuHo (COD giao xong / thu tiền mặt tại quầy).
  * Lát 7: doiSoatCOD (CHO_THU_HO → DA_DOI_SOAT); xác nhận chuyển khoản ở trang Đối soát dùng lại xacNhanChuyenKhoan.
  * Lát 9: hoanTien (DA_THANH_TOAN / DA_DOI_SOAT → HOAN_TIEN, cộng dồn soTienHoan; đơn hủy đã trả tiền hoặc đổi trả).
- * Lát 12 (VNPay / MoMo): maThamChieu = mã gửi cổng ở lần tạo link gần nhất ("maDon-yyyyMMddHHmmss", mỗi lần một mã
+ * Lát 12 (VNPay): maThamChieu = mã gửi cổng ở lần tạo link gần nhất ("maDon-yyyyMMddHHmmss", mỗi lần một mã
  * vì cổng không nhận mã trùng); khi đã trả tiền là mã của lần trả thành công (dùng để tra cứu, hoàn tiền).
  * ketQuaCong = lý do lần trả gần nhất không thành công (hiện cho khách). xacNhanOnline thay cho xuLyIPN của sơ đồ lớp.
  */
@@ -77,7 +77,7 @@ public class ThanhToan {
     @Column(length = 500)
     private String ghiChuHoan;
 
-    /** Lát 12: mã tham chiếu đã gửi cổng VNPay / MoMo (vnp_TxnRef / orderId). */
+    /** Lát 12: mã tham chiếu đã gửi cổng VNPay (vnp_TxnRef / orderId). */
     @Column(length = 40)
     private String maThamChieu;
 
@@ -113,7 +113,7 @@ public class ThanhToan {
     /** Lát 12: khách vừa được chuyển sang cổng với mã tham chiếu mới. */
     public void batDauThanhToanOnline(String maThamChieu) {
         if (!phuongThuc.online()) {
-            throw NghiepVuException.xungDot("Đơn không thanh toán bằng VNPay / MoMo");
+            throw NghiepVuException.xungDot("Đơn không thanh toán bằng VNPay");
         }
         if (trangThai != TrangThaiTT.CHUA_THANH_TOAN) {
             throw NghiepVuException.xungDot("Đơn đã được thanh toán");
@@ -128,7 +128,7 @@ public class ThanhToan {
      */
     public void xacNhanOnline(String maThamChieu, String maGiaoDich, LocalDateTime luc) {
         if (!phuongThuc.online()) {
-            throw NghiepVuException.xungDot("Đơn không thanh toán bằng VNPay / MoMo");
+            throw NghiepVuException.xungDot("Đơn không thanh toán bằng VNPay");
         }
         doiTrangThai(TrangThaiTT.DA_THANH_TOAN);
         this.maThamChieu = maThamChieu;
@@ -182,7 +182,7 @@ public class ThanhToan {
     /**
      * Lát 9 – cửa hàng đã trả lại tiền cho khách (S18): DA_THANH_TOAN / DA_DOI_SOAT → HOAN_TIEN.
      * Hoàn nhiều lần (nhiều yêu cầu đổi trả của cùng đơn) thì vẫn HOAN_TIEN, cộng dồn soTienHoan, không vượt soTien.
-     * COD / chuyển khoản: nhân viên tự chuyển khoản lại rồi ghi nhận ở đây; VNPay / MoMo: gọi API hoàn của cổng trước
+     * COD / chuyển khoản: nhân viên tự chuyển khoản lại rồi ghi nhận ở đây; VNPay: gọi API hoàn của cổng trước
      * (ThanhToanOnlineService.hoanQuaCong), thành công mới ghi ở đây.
      */
     public void hoanTien(long soTienHoanLanNay, String ghiChu) {

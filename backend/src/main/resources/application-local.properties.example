@@ -32,23 +32,12 @@ app.bank.account-name=
 
 # ----- VNPay (sandbox) -----
 # Đăng ký: sandbox.vnpayment.vn/devreg (email gửi tmn-code + hash-secret). Để trống = khóa VNPay ở trang đặt hàng.
-# IPN URL khai báo ở trang quản lý merchant sandbox: <app.public-base-url>/api/thanh-toan/vnpay/ipn
+# IPN URL khai một lần ở trang quản lý merchant sandbox (bật ngrok khi thử):
+#   https://<tên miền ngrok>/api/thanh-toan/vnpay/ipn
 app.vnpay.tmn-code=
 app.vnpay.hash-secret=
 app.vnpay.pay-url=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-app.vnpay.api-url=https://sandbox.vnpayment.vn/merchant_webapi/api/transaction
 app.vnpay.return-url=http://localhost:3000/thanh-toan/ket-qua
-
-# ----- MoMo (môi trường test) – chỉ nhận ví MoMo. Để trống = khóa MoMo ở trang đặt hàng. -----
-app.momo.partner-code=
-app.momo.access-key=
-app.momo.secret-key=
-app.momo.endpoint=https://test-payment.momo.vn/v2/gateway/api/create
-app.momo.return-url=http://localhost:3000/thanh-toan/ket-qua
-
-# Địa chỉ public để cổng gọi IPN (bật ngrok khi thử), ví dụ https://xxxx.ngrok-free.app
-app.public-base-url=
-
 
 # ----- Đổi trả: nơi khách gửi hàng trả về (hiện trong email duyệt và trang đổi trả của khách) -----
 # Để trống = web báo khách liên hệ cửa hàng để lấy địa chỉ. Giá trị có dấu ghi dạng \uXXXX (Spring đọc ISO-8859-1).

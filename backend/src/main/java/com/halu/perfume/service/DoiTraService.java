@@ -85,7 +85,6 @@ public class DoiTraService {
     private final KhoService khoService;
     private final LuuTruAnh luuTruAnh;
     private final ThongBaoEmailService thongBaoEmail;
-    private final ThanhToanOnlineService thanhToanOnline;
 
     @Value("${app.doi-tra.so-ngay:7}")
     private int soNgayDoiTra;
@@ -275,6 +274,9 @@ public class DoiTraService {
                 loi.put("soHong." + m.getId(), "Số chai hỏng phải từ 0 tới " + m.getSoLuong());
             }
         }
+        if (req.phiShipHoanVe() == null) {
+            loi.put("phiShipHoanVe", "Vui lòng nhập phí ship cửa hàng đã trả cho kiện hàng về (0 nếu không mất phí)");
+        }
         if (!loi.isEmpty()) {
             throw NghiepVuException.nhieuLoi(loi);
         }
@@ -292,8 +294,8 @@ public class DoiTraService {
                 khoService.nhapTraHong(bt, m.getSoHong(), ghiChuKho + " (hỏng)", y.getAnh(), nguoi);
             }
         }
-        y.ghiKetQuaKiemTra(nguoi, rongThanhNull(req.ghiChu()));
-        log.info("{} kiểm tra hàng trả #{}: {}", nguoi, id, y.getKetQuaKiemTra());
+        y.ghiKetQuaKiemTra(nguoi, rongThanhNull(req.ghiChu()), req.phiShipHoanVe());
+        log.info("{} kiểm tra hàng trả #{}: {}, phí ship hoàn về {}", nguoi, id, y.getKetQuaKiemTra(), req.phiShipHoanVe());
         return xem(y, nv.getVaiTro());
     }
 
@@ -326,14 +328,18 @@ public class DoiTraService {
                 coDoi = true;
             }
         }
+        // (Nâng cấp 2026-11-26) Sửa luôn phí ship hoàn về: trống = giữ số cũ
+        Long phiCu = y.getPhiShipHoanVe();
+        Long phiMoi = req.phiShipHoanVe();
+        boolean doiPhi = phiMoi != null && !phiMoi.equals(phiCu);
         if (lyDo == null) {
             loi.put("ghiChu", "Vui lòng nhập lý do sửa (ví dụ: kiểm tra lại thấy chai còn nguyên seal)");
         }
         if (!loi.isEmpty()) {
             throw NghiepVuException.nhieuLoi(loi);
         }
-        if (!coDoi) {
-            throw NghiepVuException.khongHopLe("muc", "Số chai hỏng không thay đổi so với lần kiểm tra trước");
+        if (!coDoi && !doiPhi) {
+            throw NghiepVuException.khongHopLe("muc", "Số chai hỏng và phí ship hoàn về không thay đổi so với lần kiểm tra trước");
         }
 
         String ghiChuKho = "Sửa kết quả kiểm tra hàng trả #" + y.getId() + " đơn " + y.getDonHang().getMaDon() + ": " + lyDo;
@@ -363,8 +369,12 @@ public class DoiTraService {
             m.ghiSoHong(moi);
             tomTat.add(ten + " hỏng " + cu + " → " + moi);
         }
+        if (doiPhi) {
+            tomTat.add("phí ship hoàn về " + (phiCu == null ? "chưa nhập" : DinhDangTien.tu(phiCu)) + " → "
+                    + DinhDangTien.tu(phiMoi));
+        }
         y.suaKetQuaKiemTra("Sửa " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"))
-                + " – " + nguoi + ": " + String.join("; ", tomTat) + ". Lý do: " + lyDo);
+                + " – " + nguoi + ": " + String.join("; ", tomTat) + ". Lý do: " + lyDo, doiPhi ? phiMoi : null);
         log.info("{} sửa kết quả kiểm tra hàng trả #{}: {}", nguoi, id, tomTat);
         return xem(y, nv.getVaiTro());
     }
@@ -398,9 +408,8 @@ public class DoiTraService {
                         + DinhDangTien.tu(tt.conHoanDuoc()) + " (đã nhận " + DinhDangTien.tu(tt.getSoTien())
                         + ", đã hoàn " + DinhDangTien.tu(tt.getSoTienHoan()) + ")");
             }
-            // Lát 12: đơn VNPay / MoMo hoàn qua API của cổng trước, cổng từ chối thì không ghi gì
-            String quaCong = thanhToanOnline.hoanQuaCong(goc, soTien, nguoi);
-            String ghiChuHoan = quaCong == null ? ghiChu : ghiChu == null ? quaCong : quaCong + " · " + ghiChu;
+            // Mọi cách thanh toán (cả VNPay) đều hoàn tay; bỏ hoàn qua API VNPay 2026-12-02 vì API của VNPay sandbox luôn lỗi
+            String ghiChuHoan = ghiChu;
             tt.hoanTien(soTien, "Đổi trả #" + y.getId() + (ghiChuHoan == null ? "" : ": " + ghiChuHoan));
             y.hoanTat(nguoi, soTien, null, ghiChuHoan);
             log.info("{} hoàn {} cho yêu cầu đổi trả #{} (đơn {})", nguoi, soTien, id, goc.getMaDon());
@@ -502,14 +511,17 @@ public class DoiTraService {
     private record TaiKhoanNhan(String nganHang, String soTaiKhoan, String chuTaiKhoan, boolean coQr) {
     }
 
-    /** Đơn COD / chuyển khoản: nhân viên phải tự chuyển khoản trả, nên cần tài khoản của khách. VNPay / MoMo hoàn qua cổng. */
+    /**
+     * Nhân viên tự chuyển khoản trả nên cần tài khoản của khách. Từ 2026-12-02 đơn VNPay cũng vậy (bỏ hoàn qua API VNPay
+     * vì API của VNPay sandbox luôn lỗi), nên mọi đơn đều cần.
+     */
     private static boolean canTaiKhoanHoan(DonHang d) {
-        return !d.getThanhToan().getPhuongThuc().online();
+        return true;
     }
 
     /**
      * Yêu cầu hoàn tiền cho đơn COD / chuyển khoản: bắt buộc đủ ngân hàng + số tài khoản + chủ tài khoản, hoặc ảnh mã QR
-     * (hoặc cả hai). Đổi hàng / đơn VNPay, MoMo: không cần, bỏ qua thông tin gửi kèm (trả null).
+     * (hoặc cả hai). Đổi hàng: không cần, bỏ qua thông tin gửi kèm (trả null).
      */
     private static TaiKhoanNhan kiemTaiKhoanNhan(DonHang d, YeuCauDoiTraRequest req, MultipartFile anhQr) {
         if (req.hinhThuc() != HinhThucDT.HOAN_TIEN || !canTaiKhoanHoan(d)) {
@@ -605,10 +617,7 @@ public class DoiTraService {
             case CHO_HOAN_TAT -> {
                 if (y.getHinhThuc() == HinhThucDT.HOAN_TIEN) {
                     String chua = lyDoChuaHoanDuoc(tt);
-                    luuY.add(chua != null ? chua : tt.getPhuongThuc().online()
-                            ? "Kho đã kiểm tra. Nhập số tiền hoàn (đề xuất " + DinhDangTien.tu(Math.min(y.giaTriHangTra(),
-                            tt.conHoanDuoc())) + " = giá trị hàng trả, đã trừ phần giảm giá) rồi bấm Hoàn tất: hệ thống hoàn qua "
-                            + tt.getPhuongThuc().ten() + " cho khách."
+                    luuY.add(chua != null ? chua
                             : "Kho đã kiểm tra. Chuyển khoản trả khách vào tài khoản khách đã nhập (khung \"Tài khoản"
                             + " nhận tiền hoàn\"; đề xuất " + DinhDangTien.tu(Math.min(y.giaTriHangTra(), tt.conHoanDuoc()))
                             + " = giá trị hàng trả, đã trừ phần giảm giá) rồi ghi số tiền, mã giao dịch và bấm Hoàn tất.");

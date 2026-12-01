@@ -94,6 +94,13 @@ public class YeuCauDoiTra {
 
     private LocalDateTime ngayKiemTra;
 
+    /**
+     * (Lát 9 nâng cấp 2026-11-26) Phí ship cửa hàng đã trả cho kiện hàng khách gửi về ("người nhận trả cước"), NV kho nhập lúc
+     * kiểm tra (0 = không mất phí). Chi phí hao hụt của đổi trả, dùng cho thống kê; không cộng / trừ vào tiền hoàn của khách.
+     * null = yêu cầu kiểm tra trước nâng cấp, chưa có số.
+     */
+    private Long phiShipHoanVe;
+
     /** Ghi chú lúc hoàn tất (mã giao dịch hoàn tiền, ghi chú đổi hàng). */
     @Column(length = 500)
     private String ghiChuHoanTat;
@@ -179,12 +186,13 @@ public class YeuCauDoiTra {
      * Kho đã nhận và kiểm tra hàng (số chai hỏng từng dòng đã ghi vào MucDoiTra trước đó).
      * Tóm tắt: có chai hỏng → HONG, không → NGUYEN_VEN. Vẫn DA_DUYET, chờ NV bán hàng hoàn tất.
      */
-    public void ghiKetQuaKiemTra(String nhanVienKho, String ghiChu) {
+    public void ghiKetQuaKiemTra(String nhanVienKho, String ghiChu, long phiShipHoanVe) {
         if (trangThai != TrangThaiDT.DA_DUYET || daKiemTra()) {
             throw NghiepVuException.xungDot("Yêu cầu không ở bước chờ kho kiểm tra");
         }
         boolean coHong = danhSachMuc.stream().anyMatch(m -> m.getSoHong() != null && m.getSoHong() > 0);
         this.ketQuaKiemTra = coHong ? KetQuaKT.HONG : KetQuaKT.NGUYEN_VEN;
+        this.phiShipHoanVe = phiShipHoanVe;
         this.ghiChuKiemTra = ghiChu;
         this.nguoiKiemTra = nhanVienKho;
         this.ngayKiemTra = LocalDateTime.now();
@@ -194,10 +202,14 @@ public class YeuCauDoiTra {
      * (Lát 9 nâng cấp 2026-11-24) NV kho sửa kết quả kiểm tra đã ghi nhầm (số chai hỏng từng dòng đã đổi ở MucDoiTra trước đó).
      * Được sửa khi đã kiểm tra và yêu cầu chưa bị từ chối (đang chờ hoàn tất hoặc đã hoàn tất). Không đổi trạng thái, không đổi
      * tiền đã hoàn / đơn đổi; tính lại tóm tắt ketQuaKiemTra và ghi thêm dòng "Sửa …" vào ghiChuKiemTra (giữ phần mới nhất ≤ 500 ký tự).
+     * (Nâng cấp 2026-11-26) phiShipMoi khác null = sửa luôn phí ship hoàn về.
      */
-    public void suaKetQuaKiemTra(String ghiChuSua) {
+    public void suaKetQuaKiemTra(String ghiChuSua, Long phiShipMoi) {
         if (!daKiemTra() || trangThai == TrangThaiDT.TU_CHOI) {
             throw NghiepVuException.xungDot("Yêu cầu chưa được kho kiểm tra hoặc đã bị từ chối, không sửa kết quả được");
+        }
+        if (phiShipMoi != null) {
+            this.phiShipHoanVe = phiShipMoi;
         }
         boolean coHong = danhSachMuc.stream().anyMatch(m -> m.getSoHong() != null && m.getSoHong() > 0);
         this.ketQuaKiemTra = coHong ? KetQuaKT.HONG : KetQuaKT.NGUYEN_VEN;

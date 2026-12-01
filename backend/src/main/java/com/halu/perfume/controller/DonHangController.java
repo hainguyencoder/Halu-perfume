@@ -30,7 +30,7 @@ import java.util.Map;
 
 /**
  * Khách đặt hàng từ giỏ (UC10, sơ đồ S7), xem đơn; lát 7: "Đơn hàng của tôi" và tự hủy đơn (UC05, S9).
- * Lát 12: thanh toán online VNPay / MoMo (UC11, S8) – xin link thanh toán, kiểm tra lại kết quả khi quay về từ cổng.
+ * Lát 12: thanh toán online VNPay (UC11, S8) – xin link thanh toán.
  */
 @RestController
 @RequestMapping("/api/don-hang")
@@ -80,17 +80,11 @@ public class DonHangController {
         return donHangService.khachXacNhanNhan(NguoiDungHienTai.id(auth), maDon);
     }
 
-    /** Lát 12: link trang thanh toán VNPay / MoMo cho đơn đang chờ thanh toán (lần đầu hoặc thanh toán lại). */
+    /** Lát 12: link trang thanh toán VNPay cho đơn đang chờ thanh toán (lần đầu hoặc thanh toán lại). */
     @PostMapping("/{maDon}/thanh-toan-online")
     public ThanhToanOnlineResponse thanhToanOnline(Authentication auth, @PathVariable String maDon,
                                                    HttpServletRequest request) {
         return thanhToanOnline.taoLink(NguoiDungHienTai.id(auth), maDon, request.getRemoteAddr());
-    }
-
-    /** Lát 12: khách quay về từ cổng / bấm kiểm tra lại – hỏi cổng nếu chưa nhận được IPN, trả đơn mới nhất. */
-    @PostMapping("/{maDon}/kiem-tra-thanh-toan")
-    public DonHangResponse kiemTraThanhToan(Authentication auth, @PathVariable String maDon) {
-        return thanhToanOnline.kiemTraLai(NguoiDungHienTai.id(auth), maDon);
     }
 
     @GetMapping("/{maDon}")

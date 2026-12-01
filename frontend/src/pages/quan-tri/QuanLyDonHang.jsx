@@ -10,7 +10,7 @@ import {
 import { docLoi } from '../../utils/loi.js'
 import { dinhDangTien } from '../../utils/sanPham.js'
 
-const TEN_PHUONG_THUC_NGAN = { COD: 'COD', CHUYEN_KHOAN: 'Chuyển khoản', VNPAY: 'VNPay', MOMO: 'MoMo' }
+const TEN_PHUONG_THUC_NGAN = { COD: 'COD', CHUYEN_KHOAN: 'Chuyển khoản', VNPAY: 'VNPay' }
 
 // Danh sách đơn cho nhân viên (UC17, UC22; sơ đồ S16, S20): thẻ đếm theo trạng thái, lọc, mở chi tiết để xử lý.
 // NV bán hàng thường làm ở thẻ "Chờ xác nhận", NV kho ở "Đã xác nhận" / "Đang đóng gói" / "Đang giao".

@@ -154,7 +154,6 @@ export default function ChiTietDonQuanTri() {
             onGui={(duLieu) => gui('doi-soat', duLieu, don.thanhToan.phuongThuc === 'COD'
               ? 'Đã đối soát tiền COD.' : 'Đã ghi nhận tiền chuyển khoản, đơn đã được xác nhận.')} onDong={() => setMoForm(null)} />}
           {moForm === 'HOAN_TIEN' && <FormHoanTienDon soTien={don.thanhToan.soTien - don.thanhToan.soTienHoan} dangGui={dangGui} loi={c.ghiChu}
-            tenCong={PHUONG_THUC[don.thanhToan.phuongThuc]?.online ? PHUONG_THUC[don.thanhToan.phuongThuc].ten : null}
             onGui={(ghiChu) => gui('hoan-tien', { ghiChu }, 'Đã ghi nhận hoàn tiền, khách đã được báo qua email.')} onDong={() => setMoForm(null)} />}
           {moForm === 'HUY' && <FormHuy dangGui={dangGui} loi={c.lyDo} onGui={(lyDo) => gui('huy', { lyDo }, 'Đã hủy đơn, hàng đang giữ đã được nhả.')} onDong={() => setMoForm(null)} />}
           {moForm === 'VAN_DON' && <FormVanDon vd={vd} dangGui={dangGui} loi={c} onGui={(duLieu) => gui('van-don', duLieu, vd ? 'Đã sửa vận đơn.' : 'Đã lưu vận đơn. In phiếu giao, dán lên kiện rồi bàn giao shipper.', 'put')} onDong={() => setMoForm(null)} />}
@@ -262,21 +261,16 @@ export default function ChiTietDonQuanTri() {
 }
 
 // Lát 9: đơn đã hủy mà cửa hàng đã nhận tiền – nhân viên chuyển khoản trả lại rồi ghi nhận
-// Lát 12: đơn VNPay / MoMo (tenCong) – hệ thống gọi API hoàn tiền của cổng khi bấm xác nhận
-function FormHoanTienDon({ soTien, tenCong, dangGui, loi, onGui, onDong }) {
+// Đơn VNPay cũng hoàn tay như vậy (bỏ tra cứu / hoàn tiền qua API VNPay 2026-12-02: API đó của môi trường sandbox luôn lỗi)
+function FormHoanTienDon({ soTien, dangGui, loi, onGui, onDong }) {
   const [ghiChu, setGhiChu] = useState('')
   return (
     <form className="form-thao-tac form-ngang" onSubmit={(e) => { e.preventDefault(); onGui(ghiChu) }} noValidate>
-      {tenCong ? (
-        <p className="goi-y ca-dong">Bấm xác nhận, hệ thống hoàn <strong>{dinhDangTien(soTien)}</strong> qua {tenCong} cho khách
-          (khách nhận email báo đã hoàn tiền). {tenCong} từ chối thì không có gì được ghi.</p>
-      ) : (
-        <p className="goi-y ca-dong">Chuyển khoản trả khách <strong>{dinhDangTien(soTien)}</strong> trước, rồi ghi nhận ở đây (khách nhận email báo đã hoàn tiền).</p>
-      )}
-      <ONhap nhan={tenCong ? 'Ghi chú (tùy chọn, khách xem được)' : 'Mã giao dịch / ghi chú (khách xem được)'} value={ghiChu} maxLength={300} loi={loi} onChange={(e) => setGhiChu(e.target.value)} />
+      <p className="goi-y ca-dong">Chuyển khoản trả khách <strong>{dinhDangTien(soTien)}</strong> trước, rồi ghi nhận ở đây (khách nhận email báo đã hoàn tiền).</p>
+      <ONhap nhan="Mã giao dịch / ghi chú (khách xem được)" value={ghiChu} maxLength={300} loi={loi} onChange={(e) => setGhiChu(e.target.value)} />
       <div className="nhom-nut">
         <button type="submit" disabled={dangGui}>
-          {tenCong ? (dangGui ? `Đang hoàn qua ${tenCong}…` : `Hoàn ${dinhDangTien(soTien)} qua ${tenCong}`) : `Xác nhận đã hoàn ${dinhDangTien(soTien)}`}
+          {`Xác nhận đã hoàn ${dinhDangTien(soTien)}`}
         </button>
         <button type="button" className="nut-phu" onClick={onDong}>Đóng</button>
       </div>

@@ -34,8 +34,10 @@ export default function ChiTietDoiTra() {
 
   const buoc = BUOC_DOI_TRA[y.buoc]
   const tuChoi = y.buoc === 'TU_CHOI'
-  const hienTai = TIEN_TRINH_DOI_TRA.findIndex((b) => b.ma === y.buoc)
+  // Mỗi bước là một việc đã xảy ra (gửi, được duyệt, cửa hàng nhận hàng, hoàn tất): có thời điểm = đã xong (✓);
+  // bước đầu tiên chưa có thời điểm là bước đang chờ (sửa 2026-11-26: trước đây bước vừa xong bị hiện là "đang chờ").
   const lucBuoc = [y.ngayTao, y.ngayDuyet, y.ngayKiemTra, y.ngayHoanTat]
+  const hienTai = lucBuoc.findIndex((t) => !t) // -1 = mọi bước đã xong
 
   return (
     <div className="trang-don-hang">
@@ -56,8 +58,9 @@ export default function ChiTietDoiTra() {
       ) : (
         <ol className="tien-trinh" aria-label="Tiến trình đổi trả">
           {TIEN_TRINH_DOI_TRA.map((b, i) => (
-            <li key={b.ma} className={i < hienTai || y.buoc === 'HOAN_TAT' ? 'xong' : i === hienTai ? 'hien-tai' : ''}>
-              <span className="cham" aria-hidden>{i < hienTai || y.buoc === 'HOAN_TAT' ? '✓' : i + 1}</span>
+            <li key={b.ma} className={lucBuoc[i] ? 'xong' : i === hienTai ? 'hien-tai' : ''}
+              aria-current={i === hienTai ? 'step' : undefined}>
+              <span className="cham" aria-hidden>{lucBuoc[i] ? '✓' : i + 1}</span>
               <span>{b.ten}</span>
               {lucBuoc[i] && <small className="goi-y">{dinhDangThoiGian(lucBuoc[i])}</small>}
             </li>

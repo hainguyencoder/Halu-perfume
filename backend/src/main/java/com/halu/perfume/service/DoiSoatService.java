@@ -37,7 +37,7 @@ import java.util.List;
  * </ul>
  * Khớp là bằng đúng số tiền. Lệch / chưa thấy tiền / đơn không còn chờ đối soát thì giữ nguyên, trả về danh sách lệch.
  * Đối soát cả lượt: mỗi đơn một giao dịch riêng (khóa đơn, kiểm lại), dòng lỗi không làm hỏng dòng khớp.
- * VNPay / MoMo cập nhật qua IPN (lát 12), không đối soát tay.
+ * VNPay cập nhật qua IPN (lát 12), không đối soát tay.
  */
 @Slf4j
 @Service
@@ -167,7 +167,7 @@ public class DoiSoatService {
                     : d.getVanDon() != null && d.getVanDon().getTrangThai() == TrangThaiVD.HOAN_VE
                     ? "Đơn giao thất bại, hàng đang hoàn về nên không có tiền thu hộ"
                     : "Đơn COD chưa giao cho shipper, chưa có tiền thu hộ";
-            case VNPAY, MOMO -> "Đơn VNPay / MoMo được cập nhật tự động qua cổng thanh toán, không đối soát tay";
+            case VNPAY -> "Đơn VNPay được cập nhật tự động qua cổng thanh toán, không đối soát tay";
         };
     }
 

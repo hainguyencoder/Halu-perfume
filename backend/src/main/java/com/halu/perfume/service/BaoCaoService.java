@@ -14,6 +14,8 @@ import com.halu.perfume.repository.MucDonHangRepository;
 import com.halu.perfume.repository.NguoiDungRepository;
 import com.halu.perfume.repository.SanPhamRepository;
 import com.halu.perfume.repository.ThanhToanRepository;
+import com.halu.perfume.repository.VanDonRepository;
+import com.halu.perfume.repository.YeuCauDoiTraRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,6 +57,8 @@ public class BaoCaoService {
     private final BienTheRepository bienTheRepository;
     private final NguoiDungRepository nguoiDungRepository;
     private final KhoService khoService;
+    private final YeuCauDoiTraRepository yeuCauDoiTraRepository;
+    private final VanDonRepository vanDonRepository;
 
     /** tuNgay, denNgay null = 30 ngày gần nhất tính tới hôm nay. */
     @Transactional(readOnly = true)
@@ -142,7 +146,20 @@ public class BaoCaoService {
                         donHangRepository.demKhachMuaTrongKy(batDau, ketThuc)),
                 new BaoCaoResponse.TonKho(kho.nguongCanhBao(), kho.soBienTheDangBan(), kho.soSapHet(), kho.soHetHang(),
                         so(ton[0]), so(ton[1]), so(ton[2])),
-                new BaoCaoResponse.ChoThuHo(so(choThu[0]), so(choThu[1])));
+                new BaoCaoResponse.ChoThuHo(so(choThu[0]), so(choThu[1])),
+                chiPhi(batDau, ketThuc));
+    }
+
+    /** Chi phí cửa hàng tự chịu trong kỳ – báo riêng, không đụng tới doanh thu thực. */
+    private BaoCaoResponse.ChiPhi chiPhi(LocalDateTime tu, LocalDateTime den) {
+        Object[] hong = yeuCauDoiTraRepository.chiPhiHangHong(tu, den).getFirst();
+        Object[] hoanVe = yeuCauDoiTraRepository.chiPhiShipHoanVe(tu, den).getFirst();
+        Object[] mienPhi = vanDonRepository.chiPhiShipMienPhi(tu, den).getFirst();
+        var hangHong = new BaoCaoResponse.HangHong(so(hong[0]), so(hong[1]));
+        var shipHoanVe = new BaoCaoResponse.ShipHoanVe(so(hoanVe[0]), so(hoanVe[1]), so(hoanVe[2]));
+        var shipMienPhi = new BaoCaoResponse.ShipMienPhi(so(mienPhi[0]), so(mienPhi[1]));
+        return new BaoCaoResponse.ChiPhi(hangHong.tien() + shipHoanVe.tien() + shipMienPhi.tien(),
+                hangHong, shipHoanVe, shipMienPhi);
     }
 
     /** Kỳ ngay trước, dài bằng kỳ đang xem (ví dụ 30 ngày trước đó). */

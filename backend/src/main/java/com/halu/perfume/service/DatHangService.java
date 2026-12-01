@@ -50,7 +50,7 @@ import java.util.TreeMap;
  * 3. chép dòng giỏ thành MucDonHang (giá hiện tại), áp mã giảm giá (khóa mã, tăng lượt), tính phí giao, tổng tiền;
  * 4. tạo ThanhToan (CHUA_THANH_TOAN; chuyển khoản có hạn trả tiền app.order.hold-minutes), ghi lịch sử, làm trống giỏ.
  * COD giữ hàng tới khi nhân viên xử lý (lát 6); chuyển khoản quá hạn chưa nhận tiền thì tự hủy (HuyDonQuaHanScheduler).
- * Lát 12: VNPay / MoMo giữ hàng và có hạn như chuyển khoản; đặt xong frontend xin link thanh toán (ThanhToanOnlineService). Lát 8: lưu xong gửi email xác nhận đơn (chuyển khoản kèm QR + hạn).
+ * Lát 12: VNPay giữ hàng và có hạn như chuyển khoản; đặt xong frontend xin link thanh toán (ThanhToanOnlineService). Lát 8: lưu xong gửi email xác nhận đơn (chuyển khoản kèm QR + hạn).
  */
 @Slf4j
 @Service

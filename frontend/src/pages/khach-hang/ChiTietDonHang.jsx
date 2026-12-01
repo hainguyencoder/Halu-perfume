@@ -19,7 +19,7 @@ import KhungCho from '../../components/KhungCho.jsx'
 // và, với chuyển khoản, mã VietQR + đồng hồ đếm ngược hạn thanh toán.
 // Lát 7 (UC05, S9): thanh tiến trình theo dõi đơn, khách tự hủy khi đơn còn chờ xác nhận.
 // Đơn đang giao: khách bấm "Đã nhận được hàng" → đơn Đã giao (như kho chọn Đã giao), bắt đầu tính hạn đổi trả.
-// Lát 12 (UC11, S8): đơn VNPay / MoMo chưa trả xong – hạn thanh toán, lý do lần trước không thành công, nút thanh toán lại.
+// Lát 12 (UC11, S8): đơn VNPay chưa trả xong – hạn thanh toán, lý do lần trước không thành công, nút thanh toán lại.
 // UI-5: vừa đặt / vừa thanh toán xong thì có thanh bước (Hoàn tất) + khối thành công; sản phẩm có ảnh nhỏ.
 export default function ChiTietDonHang() {
   const { maDon } = useParams()
@@ -289,7 +289,7 @@ function KhungDoiTra({ maDon }) {
   )
 }
 
-// Lát 12: đơn VNPay / MoMo chưa thanh toán xong – đếm ngược hạn, lý do lần trước, thanh toán lại, kiểm tra lại
+// Lát 12: đơn VNPay chưa thanh toán xong – đếm ngược hạn, lý do lần trước, thanh toán lại, kiểm tra lại
 function KhungThanhToanOnline({ don, congBaoThanhCong, loiBanDau, onTaiLai }) {
   const tt = don.thanhToan
   const tenCong = PHUONG_THUC[tt.phuongThuc].ten
@@ -318,7 +318,7 @@ function KhungThanhToanOnline({ don, congBaoThanhCong, loiBanDau, onTaiLai }) {
     setDangKiem(true)
     setLoi(null)
     try {
-      const { data } = await axiosClient.post(`/don-hang/${don.maDon}/kiem-tra-thanh-toan`)
+      const { data } = await axiosClient.get(`/don-hang/${don.maDon}`)
       onTaiLai(data)
       if (data.thanhToan.trangThai === 'CHUA_THANH_TOAN') {
         setLoi(`Cửa hàng chưa nhận được thanh toán ${tenCong} cho đơn này.`)

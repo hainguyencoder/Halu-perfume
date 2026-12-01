@@ -7,9 +7,9 @@ import com.halu.perfume.model.enums.TrangThaiTT;
 import java.time.LocalDateTime;
 
 /**
- * Tình trạng tiền của đơn. hanThanhToan chỉ có với cách trả trước (chuyển khoản, VNPay, MoMo).
+ * Tình trạng tiền của đơn. hanThanhToan chỉ có với cách trả trước (chuyển khoản, VNPay).
  * Lát 9: soTienHoan (cộng dồn), thoiGianHoan, ghiChuHoan (mã giao dịch hoàn) khi cửa hàng đã trả lại tiền.
- * Lát 12: maGiaoDich (mã giao dịch của cổng / ngân hàng), ketQuaCong (lý do lần trả VNPay / MoMo gần nhất không thành công).
+ * Lát 12: maGiaoDich (mã giao dịch của cổng / ngân hàng), ketQuaCong (lý do lần trả VNPay gần nhất không thành công).
  */
 public record ThanhToanResponse(
         PhuongThuc phuongThuc,

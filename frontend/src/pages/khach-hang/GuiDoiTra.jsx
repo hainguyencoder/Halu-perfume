@@ -179,9 +179,6 @@ export default function GuiDoiTra() {
               {(c.taiKhoanNhan || c.qr) && <small className="loi">{c.taiKhoanNhan || c.qr}</small>}
             </div>
           )}
-          {hinhThuc === 'HOAN_TIEN' && !dk.canTaiKhoanHoan && (
-            <p className="goi-y">Đơn đã thanh toán online: tiền hoàn được trả về đúng ví / thẻ bạn đã dùng, không cần nhập tài khoản.</p>
-          )}
 
           <h2><span className="gy-so">03</span>Lý do</h2>
           <div className="ds-chon" role="radiogroup" aria-label="Lý do">

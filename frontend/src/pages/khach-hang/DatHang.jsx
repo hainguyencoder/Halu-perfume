@@ -17,7 +17,7 @@ import { dinhDangTien } from '../../utils/sanPham.js'
 // Trang đặt hàng (UC10, sơ đồ S7): chọn địa chỉ, nhập mã giảm giá, chọn cách thanh toán, bấm Đặt hàng.
 // Số tiền luôn lấy từ backend (POST /don-hang/xem-truoc); khi đặt gửi kèm tổng tiền đang thấy để
 // backend báo lại nếu giá vừa đổi.
-// Lát 12: VNPay / MoMo – đặt xong xin link thanh toán rồi chuyển khách sang cổng (S8); cổng chưa cấu hình thì khóa.
+// Lát 12: VNPay – đặt xong xin link thanh toán rồi chuyển khách sang cổng (S8); cổng chưa cấu hình thì khóa.
 // UI-5: thanh bước mua hàng, 3 mục đánh số 01–03 bên trái, khung đơn hàng (ảnh nhỏ, mã giảm giá, tổng) dính bên phải.
 export default function DatHang() {
   const { phien } = useAuth()

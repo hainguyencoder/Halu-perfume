@@ -91,13 +91,12 @@ export default function ChiTietDoiTraQuanTri() {
           {moForm === 'TU_CHOI' && <FormPhanHoi nhan="Lý do từ chối (khách xem trên trang đổi trả, không gửi email)" macDinh="" nguyHiem
             nutGui="Xác nhận từ chối" dangGui={dangGui} loi={c.phanHoi} onDong={() => setMoForm(null)}
             onGui={(phanHoi) => gui('tu-choi', { phanHoi }, 'Đã từ chối yêu cầu. Khách xem lý do trên trang đổi trả của mình.')} />}
-          {moForm === 'KIEM_TRA' && <FormKiemTra muc={y.muc} dangGui={dangGui} loi={c} onDong={() => setMoForm(null)}
+          {moForm === 'KIEM_TRA' && <FormKiemTra muc={y.muc} phiShipCu={y.phiShipHoanVe} dangGui={dangGui} loi={c} onDong={() => setMoForm(null)}
             onGui={(duLieu) => gui('kiem-tra', duLieu, 'Đã ghi kết quả kiểm tra: chai nguyên vẹn đã nhập lại kho, chai hỏng đã ghi hàng hỏng.')} />}
-          {moForm === 'SUA_KIEM_TRA' && <FormKiemTra sua muc={y.muc} dangGui={dangGui} loi={c} onDong={() => setMoForm(null)}
+          {moForm === 'SUA_KIEM_TRA' && <FormKiemTra sua muc={y.muc} phiShipCu={y.phiShipHoanVe} dangGui={dangGui} loi={c} onDong={() => setMoForm(null)}
             onGui={(duLieu) => gui('sua-kiem-tra', duLieu, 'Đã sửa kết quả kiểm tra: chai báo hỏng nhầm đã nhập lại kho để bán, chai hỏng thêm đã trừ khỏi tồn.')} />}
           {moForm === 'HOAN_TAT' && (y.hinhThuc === 'HOAN_TIEN'
             ? <FormHoanTien y={y} conHoanDuoc={dl.conHoanDuoc} dangGui={dangGui} loi={c} onDong={() => setMoForm(null)}
-              tenCong={PHUONG_THUC[don.thanhToan.phuongThuc]?.online ? PHUONG_THUC[don.thanhToan.phuongThuc].ten : null}
               onGui={(duLieu) => gui('hoan-tat', duLieu, 'Đã ghi nhận hoàn tiền, yêu cầu hoàn tất. Khách đã được báo qua email.')} />
             : <FormDoiHang y={y} don={don} dangGui={dangGui} loi={c} onDong={() => setMoForm(null)}
               onGui={(duLieu) => gui('hoan-tat', duLieu, 'Đã tạo đơn đổi hàng (đã xác nhận, chờ kho đóng gói), yêu cầu hoàn tất.')} />)}
@@ -164,6 +163,7 @@ export default function ChiTietDoiTraQuanTri() {
                 <li>
                   <strong>Kho kiểm tra: {KET_QUA_KT[y.ketQuaKiemTra].ten}</strong>
                   <small className="goi-y"> · {dinhDangThoiGian(y.ngayKiemTra)}</small><br /><small className="goi-y">{y.nguoiKiemTra}</small>
+                  <br /><small>Phí ship hoàn về (cửa hàng trả): {y.phiShipHoanVe == null ? 'chưa nhập' : dinhDangTien(y.phiShipHoanVe)}</small>
                   {y.ghiChuKiemTra && <><br /><small style={{ whiteSpace: 'pre-line' }}>{y.ghiChuKiemTra}</small></>}
                 </li>
               )}
@@ -199,12 +199,18 @@ function FormPhanHoi({ nhan, macDinh, nutGui, nguyHiem, dangGui, loi, onGui, onD
 
 // NV kho: mỗi dòng nhập số chai hỏng (0 = nguyên vẹn hết).
 // sua = sửa kết quả đã ghi nhầm (nâng cấp 2026-11-24): điền sẵn số cũ, bắt buộc lý do; kho tự cộng / trừ phần chênh lệch.
-function FormKiemTra({ muc, sua = false, dangGui, loi, onGui, onDong }) {
+// (Nâng cấp 2026-11-26) phí ship cửa hàng trả cho kiện hàng về: bắt buộc khi kiểm tra; khi sửa điền sẵn số cũ, để trống = giữ nguyên.
+function FormKiemTra({ muc, sua = false, phiShipCu, dangGui, loi, onGui, onDong }) {
   const [soHong, setSoHong] = useState(() => Object.fromEntries(muc.map((m) => [m.id, sua ? String(m.soHong ?? 0) : '0'])))
   const [ghiChu, setGhiChu] = useState('')
+  const [phiShip, setPhiShip] = useState(sua && phiShipCu != null ? String(phiShipCu) : '')
   const gui = (e) => {
     e.preventDefault()
-    onGui({ ghiChu, muc: muc.map((m) => ({ mucDoiTraId: m.id, soHong: soHong[m.id] === '' ? null : Number(soHong[m.id]) })) })
+    onGui({
+      ghiChu,
+      phiShipHoanVe: phiShip === '' ? null : Number(phiShip),
+      muc: muc.map((m) => ({ mucDoiTraId: m.id, soHong: soHong[m.id] === '' ? null : Number(soHong[m.id]) })),
+    })
   }
   return (
     <form className="form-thao-tac" onSubmit={gui} noValidate>
@@ -220,6 +226,9 @@ function FormKiemTra({ muc, sua = false, dangGui, loi, onGui, onDong }) {
           type="number" min="0" max={m.soLuong} value={soHong[m.id]} loi={loi[`soHong.${m.id}`]}
           onChange={(e) => setSoHong({ ...soHong, [m.id]: e.target.value })} />
       ))}
+      <ONhap nhan={sua ? 'Phí ship cửa hàng đã trả cho kiện hàng về (₫, để trống = giữ số cũ)'
+        : 'Phí ship cửa hàng đã trả cho kiện hàng về (₫, bắt buộc – 0 nếu không mất phí)'}
+        type="number" min="0" step="1000" value={phiShip} loi={loi.phiShipHoanVe} onChange={(e) => setPhiShip(e.target.value)} />
       <ONhap nhan={sua ? 'Lý do sửa (bắt buộc, nội bộ)' : 'Ghi chú kiểm tra (nội bộ, tùy chọn)'} value={ghiChu}
         maxLength={sua ? 300 : 500} loi={loi.ghiChu} onChange={(e) => setGhiChu(e.target.value)} />
       <div className="nhom-nut">
@@ -230,35 +239,28 @@ function FormKiemTra({ muc, sua = false, dangGui, loi, onGui, onDong }) {
   )
 }
 
-// Lát 12: đơn VNPay / MoMo (tenCong) – hệ thống hoàn qua API của cổng khi bấm, không cần chuyển khoản tay
-function FormHoanTien({ y, conHoanDuoc, tenCong, dangGui, loi, onGui, onDong }) {
+// Mọi đơn (cả VNPay) đều chuyển khoản trả tay (bỏ tra cứu / hoàn tiền qua API VNPay 2026-12-02: API đó của môi trường sandbox luôn lỗi)
+function FormHoanTien({ y, conHoanDuoc, dangGui, loi, onGui, onDong }) {
   const [soTien, setSoTien] = useState(String(Math.min(y.giaTriHangTra, conHoanDuoc)))
   const [ghiChu, setGhiChu] = useState('')
   return (
     <form className="form-thao-tac form-ngang" noValidate
       onSubmit={(e) => { e.preventDefault(); onGui({ soTienHoan: soTien === '' ? null : Number(soTien), ghiChu }) }}>
-      {tenCong ? (
-        <p className="goi-y ca-dong">
-          Đơn trả bằng {tenCong}: bấm Hoàn tiền, hệ thống hoàn qua {tenCong} cho khách. Đề xuất {dinhDangTien(y.giaTriHangTra)}
-          {' '}(giá trị hàng trả); tối đa {dinhDangTien(conHoanDuoc)}.
-        </p>
-      ) : (
-        <div className="ca-dong">
+      <div className="ca-dong">
           <p className="goi-y">
             Chuyển khoản trả khách vào tài khoản dưới đây trước, rồi ghi lại số tiền, mã giao dịch ở đây.
             Đề xuất {dinhDangTien(y.giaTriHangTra)} (giá trị hàng trả); tối đa {dinhDangTien(conHoanDuoc)}.
           </p>
           {y.soTaiKhoanNhan || y.anhQrNhan
             ? <TaiKhoanNhanHoan y={y} chepDuoc />
-            : <p className="thong-bao canh-bao">Yêu cầu gửi trước khi web hỏi tài khoản nhận tiền: liên hệ khách ({y.maDon}) để lấy số tài khoản.</p>}
+            : <p className="thong-bao canh-bao">Khách chưa gửi tài khoản nhận tiền: liên hệ khách ({y.maDon}) để lấy số tài khoản.</p>}
         </div>
-      )}
-      <ONhap nhan={tenCong ? 'Số tiền hoàn (₫)' : 'Số tiền đã hoàn (₫)'} type="number" min="1" max={conHoanDuoc} value={soTien} loi={loi.soTienHoan}
+      <ONhap nhan="Số tiền đã hoàn (₫)" type="number" min="1" max={conHoanDuoc} value={soTien} loi={loi.soTienHoan}
         onChange={(e) => setSoTien(e.target.value)} />
-      <ONhap nhan={tenCong ? 'Ghi chú (tùy chọn, khách xem được)' : 'Mã giao dịch / ghi chú (khách xem được)'} value={ghiChu} maxLength={200} loi={loi.ghiChu}
+      <ONhap nhan="Mã giao dịch / ghi chú (khách xem được)" value={ghiChu} maxLength={200} loi={loi.ghiChu}
         onChange={(e) => setGhiChu(e.target.value)} />
       <div className="nhom-nut">
-        <button type="submit" disabled={dangGui}>{tenCong ? (dangGui ? `Đang hoàn qua ${tenCong}…` : `Hoàn tiền qua ${tenCong}`) : 'Đã hoàn tiền'}</button>
+        <button type="submit" disabled={dangGui}>Đã hoàn tiền</button>
         <button type="button" className="nut-phu" onClick={onDong}>Đóng</button>
       </div>
     </form>

@@ -179,9 +179,42 @@ button:disabled { opacity: 0.5; cursor: default; }
   position: absolute; top: calc(100% + 12px); right: 0; z-index: 30; padding: 12px;
   background: var(--nen-the); border: 1px solid var(--vien); border-radius: var(--bo); box-shadow: var(--bong);
 }
-.hop-tim { display: flex; gap: 8px; width: min(380px, calc(100vw - 32px)); box-sizing: border-box; }
+.hop-tim { display: flex; flex-direction: column; gap: 10px; width: min(460px, calc(100vw - 32px)); box-sizing: border-box; }
+.hop-tim-dong { display: flex; gap: 8px; }
 .hop-tim input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--vien-dam); border-radius: var(--bo-nho); background: var(--nen-o-nhap); }
 .hop-tim input:focus { border-color: var(--nhan); outline: none; }
+/* Lát 2 nâng cấp 2026-11-26: gợi ý nước hoa dưới ô tìm (OTimKiem.jsx) – ảnh, thương hiệu, tên, giá dung tích nhỏ → lớn */
+.goi-y-tim { margin: 0 -12px -12px; border-top: 1px solid var(--vien-nhat); }
+.goi-y-tim ul { max-height: min(420px, 60vh); overflow-y: auto; margin: 0; padding: 6px; list-style: none; }
+.goi-y-tim-muc {
+  display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--bo-nho); color: var(--chu); text-decoration: none;
+}
+.goi-y-tim-muc.dang-chon { background: var(--nen-nhat); }
+.goi-y-tim-anh {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 64px; overflow: hidden;
+  border-radius: var(--bo-rat-nho); background: var(--nen-nhat); color: var(--chu-phu); font-size: 0.6rem; text-align: center;
+}
+.goi-y-tim-anh img { width: 100%; height: 100%; box-sizing: border-box; padding: 4px; object-fit: contain; }
+.goi-y-tim-chu { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.goi-y-tim-chu strong { overflow: hidden; font-weight: 500; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.goi-y-tim-chu .thuong-hieu { font-size: 0.68rem; }
+.goi-y-tim-gia { color: var(--gia); font-size: 0.875rem; font-weight: 500; }
+.goi-y-tim-gia small { color: var(--chu-phu); font-size: 0.8em; font-weight: 300; }
+.goi-y-tim-gia em { color: var(--chu-phu); font-style: normal; font-weight: 400; }
+.goi-y-tim-trong { margin: 0; padding: 18px 16px; color: var(--chu-phu); font-size: 0.9rem; text-align: center; }
+.goi-y-tim-tat-ca {
+  display: block; width: 100%; padding: 12px 16px; border: 0; border-top: 1px solid var(--vien-nhat); border-radius: 0 0 var(--bo) var(--bo);
+  background: transparent; color: var(--lien-ket); font-size: 0.875rem; text-align: left;
+}
+.goi-y-tim-tat-ca:hover:not(:disabled) { background: var(--nen-nhat); }
+.goi-y-tim-cho { display: flex; flex-direction: column; padding: 6px; }
+.goi-y-tim-cho .kc-cot { flex: 1; }
+.goi-y-tim-cho .goi-y-tim-anh { background: none; }
+@media (max-width: 640px) {
+  /* điện thoại: hộp tìm trải gần hết bề ngang, ngay dưới đầu trang */
+  .o-bat-len:has(.hop-tim) { position: static; }
+  .hop-tim { left: 16px; right: 16px; width: auto; }
+}
 .menu-tai-khoan { display: flex; flex-direction: column; min-width: 220px; padding: 6px; }
 .menu-tai-khoan p { margin: 0 0 4px; padding: 8px 10px 10px; border-bottom: 1px solid var(--vien); color: var(--chu-phu); font-size: 0.875rem; }
 .menu-tai-khoan p strong { color: var(--chu); font-weight: 500; }
@@ -1985,6 +2018,9 @@ img.anh-lanh, .anh-lanh > img { filter: saturate(0.55) brightness(0.97); }
 .tc-muc { margin-top: clamp(64px, 8vw, 120px); }
 .tc-nen-bac { padding-block: clamp(56px, 7vw, 104px); background: var(--nen-nhat); }
 .tc-nen-bac > :not(.tc-xem-tat-ca) { box-sizing: border-box; width: 100%; max-width: var(--khung-rong); margin-inline: auto; }
+/* Tiêu đề mục có quy tắc margin riêng (.giao-dien-khach .noi-dung .tc-tieu-de, độ ưu tiên cao hơn) → phải canh giữa lại,
+   không thì trên màn rộng tiêu đề dạt sang trái trong khi tab / thẻ vẫn ở giữa */
+.giao-dien-khach .noi-dung .tc-nen-bac > .tc-tieu-de { margin-inline: auto; }
 
 /* 5b. Hiện dần khi cuộn tới (useHienKhiCuon gắn lớp; máy đặt giảm chuyển động thì không gắn) */
 .hien-dan { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }

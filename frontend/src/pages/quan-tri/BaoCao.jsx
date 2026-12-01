@@ -58,6 +58,13 @@ function taiCsv(bc) {
   dong.push([])
   dong.push(['Sản phẩm bán chạy', 'Thương hiệu', 'Chai đã giao', 'Chai trả lại', 'Chai giữ lại', 'Doanh số niêm yết', 'Mã giảm giá', 'Doanh số thực tế'])
   bc.sanPhamBanChay.forEach((s) => dong.push([s.ten, s.thuongHieu ?? '', s.soLuongBan, s.soLuongTra, s.soLuongThuc, s.doanhSoNiemYet, s.giamGia, s.doanhSoThuc]))
+  dong.push([])
+  const cp = bc.chiPhi
+  dong.push(['Chi phí cửa hàng tự chịu (không trừ vào doanh thu thực)', 'Số lượng', 'Số tiền'])
+  dong.push(['Chai hỏng do khách trả (theo giá bán trên đơn)', cp.hangHong.soChai, cp.hangHong.tien])
+  dong.push(['Phí ship hàng trả về', cp.shipHoanVe.soKien, cp.shipHoanVe.tien])
+  dong.push(['Phí ship đơn miễn phí giao', cp.shipMienPhi.soDon, cp.shipMienPhi.tien])
+  dong.push(['Tổng', '', cp.tong])
   const csv = dong.map((d) => d.map((o) => `"${String(o).replaceAll('"', '""')}"`).join(',')).join('\r\n')
   const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
@@ -125,6 +132,7 @@ export default function BaoCao() {
   const t = bc?.tien
   const truoc = bc?.kyTruoc
   const dh = bc?.donHang
+  const cp = bc?.chiPhi
 
   return (
     <div className="trang-quan-tri trang-bao-cao">
@@ -179,7 +187,29 @@ export default function BaoCao() {
               <strong>{bc.khachHang.khachMua}</strong>
               <small className="goi-y">tài khoản có đơn · {bc.khachHang.khachMoi} khách mới đăng ký</small>
             </div>
+            <div>
+              <span>Chai hỏng do khách trả</span>
+              <strong>{dinhDangTien(cp.hangHong.tien)}</strong>
+              <small className="goi-y">{cp.hangHong.soChai} chai · theo giá bán trên đơn</small>
+            </div>
+            <div className={cp.shipHoanVe.soChuaNhap > 0 ? 'canh-bao' : ''}>
+              <span>Phí ship hàng trả về</span>
+              <strong>{dinhDangTien(cp.shipHoanVe.tien)}</strong>
+              <small className="goi-y">
+                {cp.shipHoanVe.soKien} kiện cửa hàng trả cước
+                {cp.shipHoanVe.soChuaNhap > 0 && ` · ${cp.shipHoanVe.soChuaNhap} yêu cầu kho chưa nhập phí`}
+              </small>
+            </div>
+            <div>
+              <span>Phí ship đơn miễn phí giao</span>
+              <strong>{dinhDangTien(cp.shipMienPhi.tien)}</strong>
+              <small className="goi-y">{cp.shipMienPhi.soDon} đơn · phí thật trả đơn vị vận chuyển</small>
+            </div>
           </div>
+          <p className="goi-y">
+            Chi phí cửa hàng tự chịu trong kỳ: <strong>{dinhDangTien(cp.tong)}</strong> – chủ cửa hàng trả riêng,
+            không trừ vào doanh thu thực.
+          </p>
 
           <section className="khung">
             <div className="tieu-de-trang">

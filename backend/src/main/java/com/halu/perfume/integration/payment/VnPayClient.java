@@ -1,35 +1,28 @@
 package com.halu.perfume.integration.payment;
 
-import com.halu.perfume.exception.NghiepVuException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 import java.util.TreeMap;
-import java.util.UUID;
 
 /**
  * Lát 12 – cổng VNPay (bản 2.1.0, sơ đồ S8, S18):
  * <ul>
  *   <li>taoLink: dựng link trang thanh toán (ký HMAC-SHA512), khách được chuyển sang VNPay;</li>
  *   <li>chuKyHopLe / docKetQua: kiểm chữ ký và đọc kết quả IPN (VNPay gọi GET vào /api/thanh-toan/vnpay/ipn);</li>
- *   <li>truyVan (querydr): hỏi VNPay kết quả giao dịch khi IPN chưa về (chạy localhost không có ngrok);</li>
- *   <li>hoanTien (refund): hoàn toàn bộ hoặc một phần.</li>
  * </ul>
+ * (Bỏ 2026-12-02: tra cứu giao dịch (querydr) và hoàn tiền (refund) qua API merchant_webapi – ở môi trường SANDBOX
+ * API này luôn lỗi: querydr trả 99 "Unexpected error" với mọi yêu cầu, refund trả HTTP 500; không thử được trên máy cá nhân.)
  * Khóa đọc từ app.vnpay.* (application-local.properties). Địa chỉ IPN khai báo ở trang quản lý merchant của VNPay
- * (không gửi kèm link): https://&lt;app.public-base-url&gt;/api/thanh-toan/vnpay/ipn.
+ * (không gửi kèm link): https://&lt;tên miền ngrok&gt;/api/thanh-toan/vnpay/ipn.
  * Thời gian theo giờ Việt Nam (GMT+7, máy chủ chạy múi giờ Asia/Ho_Chi_Minh).
  */
 @Slf4j
@@ -48,13 +41,8 @@ public class VnPayClient {
     @Value("${app.vnpay.pay-url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}")
     private String payUrl;
 
-    @Value("${app.vnpay.api-url:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}")
-    private String apiUrl;
-
     @Value("${app.vnpay.return-url:}")
     private String returnUrl;
-
-    private final RestClient http = CongChung.taoHttp();
 
     public boolean daCauHinh() {
         return !tmnCode.isBlank() && !hashSecret.isBlank() && !returnUrl.isBlank();
@@ -111,106 +99,6 @@ public class VnPayClient {
                 docNgay(p.get("vnp_PayDate")), ok ? "Thanh toán VNPay thành công" : moTaLoi(ma));
     }
 
-    /**
-     * Tra cứu kết quả giao dịch (querydr). Trả null khi VNPay chưa có giao dịch này (khách chưa vào trang thanh toán).
-     * Kết quả đi thẳng từ VNPay qua HTTPS nên không kiểm lại chữ ký phản hồi.
-     */
-    public KetQuaCong truyVan(String maThamChieu, LocalDateTime taoLuc) {
-        String requestId = maYeuCau();
-        String bayGio = LocalDateTime.now().format(NGAY_GIO);
-        String ip = "127.0.0.1";
-        String moTa = "Tra cuu " + maThamChieu;
-        String ky = noi(requestId, PHIEN_BAN, "querydr", tmnCode.trim(), maThamChieu, taoLuc.format(NGAY_GIO),
-                bayGio, ip, moTa);
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("vnp_RequestId", requestId);
-        body.put("vnp_Version", PHIEN_BAN);
-        body.put("vnp_Command", "querydr");
-        body.put("vnp_TmnCode", tmnCode.trim());
-        body.put("vnp_TxnRef", maThamChieu);
-        body.put("vnp_OrderInfo", moTa);
-        body.put("vnp_TransactionDate", taoLuc.format(NGAY_GIO));
-        body.put("vnp_CreateDate", bayGio);
-        body.put("vnp_IpAddr", ip);
-        body.put("vnp_SecureHash", CongChung.hmac("HmacSHA512", hashSecret.trim(), ky));
-        Map<String, Object> kq = goi(body);
-        String ma = CongChung.chuoi(kq.get("vnp_ResponseCode"));
-        if ("91".equals(ma)) {
-            return null;
-        }
-        if (!"00".equals(ma)) {
-            throw NghiepVuException.xungDot("VNPay không tra cứu được giao dịch: " + CongChung.chuoi(kq.get("vnp_Message"))
-                    + " (mã " + ma + ")");
-        }
-        String trangThai = CongChung.chuoi(kq.get("vnp_TransactionStatus"));
-        KetQuaCong.TinhTrang tinhTrang = switch (trangThai) {
-            case "00" -> KetQuaCong.TinhTrang.THANH_CONG;
-            case "01" -> KetQuaCong.TinhTrang.CHUA_XONG;
-            default -> KetQuaCong.TinhTrang.THAT_BAI;
-        };
-        return new KetQuaCong(tinhTrang, rong(CongChung.chuoi(kq.get("vnp_TransactionNo"))),
-                CongChung.so(kq.get("vnp_Amount")) / 100, docNgay(CongChung.chuoi(kq.get("vnp_PayDate"))),
-                tinhTrang == KetQuaCong.TinhTrang.THANH_CONG ? "Thanh toán VNPay thành công"
-                        : tinhTrang == KetQuaCong.TinhTrang.CHUA_XONG ? "Giao dịch VNPay chưa hoàn tất"
-                        : "Giao dịch VNPay không thành công");
-    }
-
-    /**
-     * Hoàn tiền (refund). toanBo = hoàn đủ số tiền đã trả (loại 02), còn lại hoàn một phần (03).
-     * Thành công trả mã giao dịch hoàn của VNPay; lỗi thì ném 409 kèm lý do VNPay trả về.
-     */
-    public String hoanTien(String maThamChieu, String maGiaoDich, LocalDateTime taoLuc, long soTien, boolean toanBo,
-                           String moTa, String nguoiTao) {
-        String requestId = maYeuCau();
-        String bayGio = LocalDateTime.now().format(NGAY_GIO);
-        String ip = "127.0.0.1";
-        String loai = toanBo ? "02" : "03";
-        String tien = String.valueOf(soTien * 100);
-        String ky = noi(requestId, PHIEN_BAN, "refund", tmnCode.trim(), loai, maThamChieu, tien, maGiaoDich,
-                taoLuc.format(NGAY_GIO), nguoiTao, bayGio, ip, moTa);
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("vnp_RequestId", requestId);
-        body.put("vnp_Version", PHIEN_BAN);
-        body.put("vnp_Command", "refund");
-        body.put("vnp_TmnCode", tmnCode.trim());
-        body.put("vnp_TransactionType", loai);
-        body.put("vnp_TxnRef", maThamChieu);
-        body.put("vnp_Amount", tien);
-        body.put("vnp_OrderInfo", moTa);
-        body.put("vnp_TransactionNo", maGiaoDich);
-        body.put("vnp_TransactionDate", taoLuc.format(NGAY_GIO));
-        body.put("vnp_CreateBy", nguoiTao);
-        body.put("vnp_CreateDate", bayGio);
-        body.put("vnp_IpAddr", ip);
-        body.put("vnp_SecureHash", CongChung.hmac("HmacSHA512", hashSecret.trim(), ky));
-        Map<String, Object> kq = goi(body);
-        String ma = CongChung.chuoi(kq.get("vnp_ResponseCode"));
-        if (!"00".equals(ma)) {
-            throw NghiepVuException.xungDot("VNPay từ chối hoàn tiền: " + CongChung.chuoi(kq.get("vnp_Message"))
-                    + " (mã " + ma + "). Chưa ghi nhận hoàn tiền.");
-        }
-        String maHoan = CongChung.chuoi(kq.get("vnp_TransactionNo"));
-        return maHoan.isBlank() ? requestId : maHoan;
-    }
-
-    private Map<String, Object> goi(Map<String, Object> body) {
-        if (!daCauHinh()) {
-            throw NghiepVuException.xungDot("Cửa hàng chưa cấu hình VNPay");
-        }
-        try {
-            Map<String, Object> kq = http.post().uri(apiUrl.trim()).contentType(MediaType.APPLICATION_JSON).body(body)
-                    .retrieve().body(new ParameterizedTypeReference<Map<String, Object>>() {
-                    });
-            if (kq == null) {
-                throw NghiepVuException.xungDot("VNPay không trả kết quả, vui lòng thử lại sau");
-            }
-            return kq;
-        } catch (RestClientException e) {
-            log.warn("Gọi API VNPay ({}) lỗi: {}", body.get("vnp_Command"), e.getMessage());
-            throw NghiepVuException.xungDot("Không kết nối được VNPay, vui lòng thử lại sau");
-        }
-    }
-
     /** key=value&… theo thứ tự tên, giá trị mã hóa URL kiểu US-ASCII (đúng mẫu code của VNPay); bỏ giá trị rỗng. */
     private static String maHoa(Map<String, String> p) {
         StringJoiner j = new StringJoiner("&");
@@ -220,14 +108,6 @@ public class VnPayClient {
             }
         });
         return j.toString();
-    }
-
-    private static String noi(String... phan) {
-        return String.join("|", phan);
-    }
-
-    private static String maYeuCau() {
-        return UUID.randomUUID().toString().replace("-", "").substring(0, 20);
     }
 
     private static LocalDateTime docNgay(String s) {

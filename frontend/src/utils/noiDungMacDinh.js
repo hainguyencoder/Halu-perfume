@@ -17,7 +17,7 @@ Mỗi sản phẩm ghi rõ thương hiệu, nồng độ, nhóm hương và các
 Chưa biết chọn mùi nào? Trả lời bốn câu hỏi ngắn ở trang Gợi ý mùi hương, hoặc ghé cửa hàng để nhân viên HALU tư vấn trực tiếp.
 
 ### Mua sắm an tâm
-Thanh toán khi nhận hàng, chuyển khoản QR, VNPay hoặc MoMo; theo dõi đơn hàng mọi lúc và gửi yêu cầu đổi trả ngay trên web.
+Thanh toán khi nhận hàng, chuyển khoản QR hoặc VNPay; theo dõi đơn hàng mọi lúc và gửi yêu cầu đổi trả ngay trên web.
 ---
 Cảm ơn bạn đã đồng hành cùng HALU trên hành trình khám phá mùi hương.
 
@@ -39,7 +39,7 @@ Mỗi mùi hương có thể có nhiều dung tích với giá riêng, giúp b�
 Chỉ khách đã mua và đã nhận hàng mới được đánh giá sản phẩm, mỗi đánh giá đều được duyệt trước khi hiện, để bạn tham khảo những nhận xét đáng tin cậy.
 
 ### Thanh toán linh hoạt
-Thanh toán khi nhận hàng, chuyển khoản bằng mã QR, hoặc trả trực tuyến qua VNPay và ví MoMo. Đơn trả trước được giữ hàng trong lúc bạn thanh toán.
+Thanh toán khi nhận hàng, chuyển khoản bằng mã QR, hoặc trả trực tuyến qua VNPay. Đơn trả trước được giữ hàng trong lúc bạn thanh toán.
 
 ### Giao hàng tận nơi
 Đơn hàng được đóng gói cẩn thận và giao qua đơn vị vận chuyển. Bạn theo dõi trạng thái đơn và vận đơn ngay trong mục Đơn hàng của tôi.

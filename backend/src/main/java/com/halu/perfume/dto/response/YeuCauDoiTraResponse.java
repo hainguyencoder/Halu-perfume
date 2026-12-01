@@ -40,6 +40,8 @@ public record YeuCauDoiTraResponse(
         String ghiChuKiemTra,
         String nguoiKiemTra,
         String nguoiHoanTat,
+        /** (Nâng cấp 2026-11-26) Phí ship cửa hàng trả cho kiện hàng về – chi phí nội bộ, chỉ nhân viên thấy. */
+        Long phiShipHoanVe,
         String nganHangNhan,
         String soTaiKhoanNhan,
         String chuTaiKhoanNhan,
@@ -56,6 +58,7 @@ public record YeuCauDoiTraResponse(
                 choNhanVien ? y.getGhiChuKiemTra() : null,
                 choNhanVien ? y.getNguoiKiemTra() : null,
                 choNhanVien ? y.getNguoiHoanTat() : null,
+                choNhanVien ? y.getPhiShipHoanVe() : null,
                 y.getNganHangNhan(), y.getSoTaiKhoanNhan(), y.getChuTaiKhoanNhan(), y.getAnhQrNhan());
     }
 }

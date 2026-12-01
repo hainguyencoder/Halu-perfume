@@ -83,7 +83,7 @@ export default function AppRoutes() {
           <Route path="/dat-hang" element={<DatHang />} />
           <Route path="/don-hang" element={<DonHangCuaToi />} />
           <Route path="/don-hang/:maDon" element={<ChiTietDonHang />} />
-          {/* UC11 (lát 12): VNPay / MoMo đưa khách về đây sau khi thanh toán */}
+          {/* UC11 (lát 12): VNPay đưa khách về đây sau khi thanh toán */}
           <Route path="/thanh-toan/ket-qua" element={<KetQuaThanhToan />} />
           {/* UC06 (lát 9): đổi trả */}
           <Route path="/don-hang/:maDon/doi-tra" element={<GuiDoiTra />} />
