@@ -4,6 +4,7 @@ import AnhLink from '../../components/AnhLink.jsx'
 import ONhap from '../../components/ONhap.jsx'
 import PhanTrang from '../../components/PhanTrang.jsx'
 import { docLoi } from '../../utils/loi.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 const TRONG = { ten: '', quocGia: '', logo: '' }
 const SO_MOI_TRANG = 10
@@ -31,6 +32,7 @@ function OThuongHieu({ form, setForm, loi, tuDongFocus }) {
 // Chủ cửa hàng thêm / sửa / xóa thương hiệu, logo là link ảnh trên web (UC12). Thương hiệu còn sản phẩm thì không xóa được.
 // Danh sách phân trang, lọc theo quốc gia. Bấm "Sửa" mở khung sửa ngay dưới dòng đó (không phải cuộn lên đầu trang).
 export default function QuanLyThuongHieu() {
+  const { xacNhan } = useHopThoai()
   const [ketQua, setKetQua] = useState(null)
   const [dieuKien, setDieuKien] = useState({ quocGia: '', trang: 0 })
   const [dsQuocGia, setDsQuocGia] = useState([])
@@ -134,7 +136,7 @@ export default function QuanLyThuongHieu() {
   }
 
   const xoa = async (th) => {
-    if (!window.confirm(`Xóa thương hiệu "${th.ten}"?`)) return
+    if (!(await xacNhan({ tieuDe: 'Xóa thương hiệu?', noiDung: `Thương hiệu "${th.ten}" sẽ bị xóa.`, nutDongY: 'Xóa', nguyHiem: true }))) return
     setLoi(null)
     setThongBao(null)
     try {

@@ -7,6 +7,7 @@ import { dinhDangNgay } from '../../utils/donHang.js'
 import { LOAI_BAI_VIET } from '../../utils/noiDung.js'
 import { useBaiViet, useTieuDeTab } from '../../utils/baiViet.js'
 import KhungCho from '../../components/KhungCho.jsx'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 // Trang Giới thiệu / Dịch vụ có bố cục riêng (UI-4): mở bằng /bai-viet/<slug> thì chuyển sang đó
 const TRANG_RIENG = { 'gioi-thieu': '/gioi-thieu', 'dich-vu': '/dich-vu' }
@@ -54,6 +55,7 @@ export default function DocBaiViet() {
 
 // "Previous Post · Share On · Next Post"
 function ChanBai({ bai }) {
+  const { thongBao } = useHopThoai()
   const [daChep, setDaChep] = useState(false)
   const url = window.location.href.split('#')[0]
 
@@ -63,7 +65,7 @@ function ChanBai({ bai }) {
       setDaChep(true)
       setTimeout(() => setDaChep(false), 2000)
     } catch {
-      window.prompt('Sao chép liên kết bài viết:', url)
+      thongBao({ tieuDe: 'Sao chép liên kết bài viết', noiDung: 'Trình duyệt chưa cho tự sao chép – bạn hãy sao chép liên kết dưới đây.', lienKet: url, nutDongY: 'Đóng' })
     }
   }
 

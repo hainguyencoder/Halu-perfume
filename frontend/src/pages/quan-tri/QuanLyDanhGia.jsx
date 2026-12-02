@@ -6,6 +6,7 @@ import { SoSao } from '../../components/SoSao.jsx'
 import { dinhDangThoiGian } from '../../utils/kho.js'
 import { LY_DO_AN_DANH_GIA, TINH_TRANG_DANH_GIA, tenLyDoAn } from '../../utils/noiDung.js'
 import { docLoi } from '../../utils/loi.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 // Thẻ lọc: "Cần trả lời" = đang hiện, ≤ 3 sao, cửa hàng chưa trả lời (cũ nhất trước)
 const THE_LOC = [
@@ -101,6 +102,7 @@ export default function QuanLyDanhGia() {
 
 // Một đánh giá: nội dung, câu trả lời của cửa hàng, nút Trả lời / Ẩn (chọn lý do) / Hiện lại
 function DongDanhGia({ d, onXong, onLoi }) {
+  const { xacNhan } = useHopThoai()
   const [moTraLoi, setMoTraLoi] = useState(false)
   const [traLoi, setTraLoi] = useState(d.traLoi || '')
   const [moAn, setMoAn] = useState(false)
@@ -129,8 +131,8 @@ function DongDanhGia({ d, onXong, onLoi }) {
       `Đã đăng câu trả lời cho đánh giá của ${d.hoTen}.`)
   }
 
-  const xoaTraLoi = () => {
-    if (!window.confirm('Xóa câu trả lời của cửa hàng?')) return
+  const xoaTraLoi = async () => {
+    if (!(await xacNhan({ tieuDe: 'Xóa câu trả lời?', noiDung: 'Câu trả lời của cửa hàng dưới đánh giá này sẽ bị xóa.', nutDongY: 'Xóa', nguyHiem: true }))) return
     lam(() => axiosClient.delete(`/quan-tri/danh-gia/${d.id}/tra-loi`), 'Đã xóa câu trả lời.')
   }
 

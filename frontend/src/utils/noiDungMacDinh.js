@@ -30,22 +30,22 @@ export const DICH_VU_MAC_DINH = {
   noiDung: `HALU Perfume mong mỗi lần mua nước hoa đều là một trải nghiệm dễ chịu: từ lúc tìm mùi hương hợp với bạn đến khi chai nước hoa đến tay.
 
 ### Gợi ý mùi hương
-Trả lời bốn câu hỏi về người dùng, dịp dùng, mùi bạn thích và ngân sách, HALU sẽ gợi ý những chai phù hợp nhất kèm lý do cho từng gợi ý. Bạn cũng có thể ghé cửa hàng để được tư vấn trực tiếp.
+Chia sẻ nhanh 4 thông tin về người dùng, dịp sử dụng, nốt hương yêu thích và mức ngân sách mong muốn – HALU sẽ gợi ý ngay những lựa chọn chuẩn xác nhất cùng lý do vì sao từng chai hợp với bạn. Nếu muốn thử mùi thực tế, đừng ngần ngại ghé cửa hàng để được tư vấn trực tiếp nhé.
 
 ### Nhiều dung tích để lựa chọn
-Mỗi mùi hương có thể có nhiều dung tích với giá riêng, giúp bạn dùng thử mùi mới với chi phí vừa phải hoặc chọn chai lớn cho mùi đã yêu thích.
+Tùy chọn nhiều mức dung tích với mức giá riêng cho từng mùi hương – tiện lợi để dùng thử hương mới với ngân sách vừa phải, hoặc đầu tư chai lớn cho mùi đã quen thuộc.
 
 ### Đánh giá thật từ người mua
-Chỉ khách đã mua và đã nhận hàng mới được đánh giá sản phẩm, mỗi đánh giá đều được duyệt trước khi hiện, để bạn tham khảo những nhận xét đáng tin cậy.
+Lắng nghe những chia sẻ khách quan và chân thật nhất từ cộng đồng khách hàng của HALU về từng chai nước hoa — giúp bạn có thêm góc nhìn thực tế trước khi quyết định chọn mùi cho riêng mình.
 
 ### Thanh toán linh hoạt
-Thanh toán khi nhận hàng, chuyển khoản bằng mã QR, hoặc trả trực tuyến qua VNPay. Đơn trả trước được giữ hàng trong lúc bạn thanh toán.
+Dễ dàng hoàn tất đơn hàng bằng tiền mặt khi nhận hàng (COD), quét mã QR chuyển khoản hoặc thanh toán trực tuyến qua cổng VNPay. Sản phẩm của các đơn trả trước luôn được ưu tiên giữ chỗ xuyên suốt lúc bạn thanh toán.
 
 ### Giao hàng tận nơi
 Đơn hàng được đóng gói cẩn thận và giao qua đơn vị vận chuyển. Bạn theo dõi trạng thái đơn và vận đơn ngay trong mục Đơn hàng của tôi.
 
 ### Đổi trả dễ dàng
-Sản phẩm có vấn đề? Gửi yêu cầu đổi trả kèm ảnh ngay trên trang đơn hàng trong thời hạn cho phép, HALU sẽ xem xét và phản hồi sớm nhất.
+Nếu sản phẩm gặp vấn đề, bạn có thể gửi yêu cầu đổi trả kèm hình ảnh trực tiếp trên trang chi tiết đơn hàng trong thời hạn quy định. HALU sẽ nhanh chóng tiếp nhận, kiểm tra và phản hồi cho bạn sớm nhất.
 ---
 Nếu cần hỗ trợ thêm, bạn có thể xem mục Hỏi đáp hoặc liên hệ cửa hàng. HALU luôn sẵn lòng đồng hành cùng bạn.
 

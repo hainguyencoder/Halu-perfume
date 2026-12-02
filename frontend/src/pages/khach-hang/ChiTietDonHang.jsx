@@ -14,6 +14,7 @@ import { BUOC_DOI_TRA, HINH_THUC_DT } from '../../utils/doiTra.js'
 import { docLoi } from '../../utils/loi.js'
 import { dinhDangTien } from '../../utils/sanPham.js'
 import KhungCho from '../../components/KhungCho.jsx'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 // Chi tiết một đơn của khách; ngay sau khi đặt hàng thì hiện "Đặt hàng thành công" (S7)
 // và, với chuyển khoản, mã VietQR + đồng hồ đếm ngược hạn thanh toán.
@@ -22,6 +23,7 @@ import KhungCho from '../../components/KhungCho.jsx'
 // Lát 12 (UC11, S8): đơn VNPay chưa trả xong – hạn thanh toán, lý do lần trước không thành công, nút thanh toán lại.
 // UI-5: vừa đặt / vừa thanh toán xong thì có thanh bước (Hoàn tất) + khối thành công; sản phẩm có ảnh nhỏ.
 export default function ChiTietDonHang() {
+  const { xacNhan } = useHopThoai()
   const { maDon } = useParams()
   const { state } = useLocation()
   const [don, setDon] = useState(state?.don?.maDon === maDon ? state.don : null)
@@ -63,7 +65,7 @@ export default function ChiTietDonHang() {
   }
 
   const daNhanHang = async () => {
-    if (!window.confirm('Bạn đã nhận đủ hàng, đúng sản phẩm?\n\nSau khi xác nhận, đơn chuyển sang Đã nhận hàng và bắt đầu tính 7 ngày đổi trả.')) return
+    if (!(await xacNhan({ tieuDe: 'Xác nhận đã nhận hàng?', noiDung: 'Bạn đã nhận đủ hàng, đúng sản phẩm? Sau khi xác nhận, đơn chuyển sang "Đã nhận hàng" và bắt đầu tính 7 ngày đổi trả.', nutDongY: 'Đã nhận hàng', nutHuy: 'Chưa' }))) return
     setDangNhan(true)
     try {
       const { data } = await axiosClient.post(`/don-hang/${maDon}/da-nhan-hang`)

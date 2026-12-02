@@ -31,14 +31,15 @@ export function DauTrangAnh({ anh, tieuDe, khoi }) {
 }
 
 // Giới thiệu (frame "About Us"): ảnh lớn + lời mở; mục đầu tiên ("Our Story") trên nền bạc nhạt, chữ giữa;
-// ảnh cửa hàng tràn viền; các mục sau có ý con "### " xếp thành cột ("What Makes Us Unique"); phần sau "---" là lời kết.
+// ảnh tràn viền (= ảnh bìa của bài, chưa có thì ảnh cửa hàng mặc định); các mục sau có ý con "### " xếp thành cột ("What Makes Us Unique"); phần sau "---" là lời kết.
 export default function GioiThieu() {
   const { bai, loi } = useBaiVietCoDinh('gioi-thieu', GIOI_THIEU_MAC_DINH)
   useTieuDeTab(bai ? 'Giới thiệu' : null)
   if (!bai) return <TrangThaiTai loi={loi} />
 
   const { mo, muc } = chiaMuc(bai.noiDung)
-  const anh = <img className="gt-anh-rong tran-vien anh-lanh" src={anhCuaHang} alt="" loading="lazy" />
+  // Ảnh tràn viền: ảnh bìa của bài (tải ở quản trị), chưa có thì ảnh cửa hàng mặc định
+  const anh = <img className="gt-anh-rong tran-vien anh-lanh" src={bai.anhBia || anhCuaHang} alt="" loading="lazy" />
   return (
     <div className="trang-noi-dung">
       <DuongDan muc={[{ nhan: 'Giới thiệu' }]} />

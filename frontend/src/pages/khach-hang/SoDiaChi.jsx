@@ -6,9 +6,11 @@ import FormDiaChi from '../../components/FormDiaChi.jsx'
 import { useAuth } from '../../store/AuthContext.jsx'
 import { docLoi } from '../../utils/loi.js'
 import KhungCho from '../../components/KhungCho.jsx'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 // Sổ địa chỉ giao hàng (UC08, sơ đồ S2): thêm, sửa, xóa, chọn địa chỉ mặc định.
 export default function SoDiaChi() {
+  const { xacNhan } = useHopThoai()
   const { phien } = useAuth()
   const [danhSach, setDanhSach] = useState(null)
   const [dangSua, setDangSua] = useState(null) // id địa chỉ đang sửa, 'moi' = đang thêm
@@ -51,7 +53,7 @@ export default function SoDiaChi() {
   }
 
   const xoa = async (dc) => {
-    if (!window.confirm(`Xóa địa chỉ "${dc.chuoiDayDu}"?`)) return
+    if (!(await xacNhan({ tieuDe: 'Xóa địa chỉ?', noiDung: dc.chuoiDayDu, nutDongY: 'Xóa', nguyHiem: true }))) return
     try {
       const { data } = await axiosClient.delete(`/dia-chi/${dc.id}`)
       xong(data.thongBao)

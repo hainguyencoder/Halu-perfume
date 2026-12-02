@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import axiosClient from '../../api/axiosClient.js'
 import ONhap from '../../components/ONhap.jsx'
 import { docLoi } from '../../utils/loi.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 const TRONG = { tieuDe: '', lienKet: '', thuTu: '0', hienThi: true, maGiamGiaId: '' }
 
@@ -10,6 +11,7 @@ const TRONG = { tieuDe: '', lienKet: '', thuTu: '0', hienThi: true, maGiamGiaId:
 // Lát 10 nâng cấp: banner gắn được 1 mã giảm giá công khai (trang chủ hiện thẻ mã + nút sao chép);
 // mã hết hạn / hết lượt / chưa tới ngày / thôi công khai thì banner tự ẩn ở trang chủ.
 export default function QuanLyBanner() {
+  const { xacNhan } = useHopThoai()
   const [ds, setDs] = useState(null)
   const [form, setForm] = useState(TRONG)
   const [anh, setAnh] = useState(null)
@@ -95,7 +97,7 @@ export default function QuanLyBanner() {
   }
 
   const xoa = async (b) => {
-    if (!window.confirm(`Xóa banner "${b.tieuDe}"?`)) return
+    if (!(await xacNhan({ tieuDe: 'Xóa banner?', noiDung: `Banner "${b.tieuDe}" sẽ bị xóa.`, nutDongY: 'Xóa', nguyHiem: true }))) return
     setLoi(null)
     setThongBao(null)
     try {

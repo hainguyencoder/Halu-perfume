@@ -7,6 +7,7 @@ import { dinhDangNgay } from '../utils/donHang.js'
 import { TINH_TRANG_DANH_GIA, tenLyDoAn } from '../utils/noiDung.js'
 import { docLoi } from '../utils/loi.js'
 import KhungCho from './KhungCho.jsx'
+import { useHopThoai } from '../store/HopThoaiContext.jsx'
 
 const ngay = (s) => dinhDangNgay(s?.slice(0, 10))
 const SO_MOI_LAN = 5
@@ -167,6 +168,7 @@ function TraLoiCuaHang({ traLoi, ngayTraLoi }) {
 }
 
 function FormDanhGia({ sanPhamId, dieuKien, onXong, onHuy }) {
+  const { xacNhan } = useHopThoai()
   const daGui = dieuKien.danhGia
   const [dangSua, setDangSua] = useState(false)
   const [soSao, setSoSao] = useState(daGui?.soSao || 0)
@@ -199,7 +201,7 @@ function FormDanhGia({ sanPhamId, dieuKien, onXong, onHuy }) {
   }
 
   const xoa = async () => {
-    if (!window.confirm('Xóa đánh giá của bạn?')) return
+    if (!(await xacNhan({ tieuDe: 'Xóa đánh giá?', noiDung: 'Đánh giá của bạn sẽ bị xóa khỏi trang sản phẩm.', nutDongY: 'Xóa', nguyHiem: true }))) return
     setLoi(null)
     try {
       await axiosClient.delete(`/danh-gia/${daGui.id}`)

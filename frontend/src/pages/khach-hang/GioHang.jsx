@@ -9,11 +9,13 @@ import { useGioHang } from '../../store/GioHangContext.jsx'
 import { dinhDangTien } from '../../utils/sanPham.js'
 import GoiYMaGiamGia from '../../components/GoiYMaGiamGia.jsx'
 import KhungCho from '../../components/KhungCho.jsx'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 // Trang giỏ hàng (UC04, sơ đồ S6): sửa số lượng, xóa dòng, xem tạm tính.
 // Khách vãng lai cũng dùng được (giỏ tạm trên trình duyệt); đặt hàng cần đăng nhập (trang /dat-hang).
 // UI-5: tiêu đề giữa + thanh bước mua hàng, bảng sản phẩm (ảnh dọc, số lượng, thành tiền), khung tóm tắt bên phải.
 export default function GioHang() {
+  const { xacNhan } = useHopThoai()
   const { phien } = useAuth()
   const navigate = useNavigate()
   const { gio, dangTai, thongBaoGop, anThongBaoGop, capNhat, xoa, lamTrong } = useGioHang()
@@ -32,8 +34,10 @@ export default function GioHang() {
     }
   }
 
-  const xoaHet = () => {
-    if (window.confirm('Xóa tất cả sản phẩm khỏi giỏ hàng?')) lam('tat-ca', lamTrong)
+  const xoaHet = async () => {
+    if (await xacNhan({ tieuDe: 'Xóa hết giỏ hàng?', noiDung: 'Tất cả sản phẩm trong giỏ sẽ bị xóa.', nutDongY: 'Xóa hết', nguyHiem: true })) {
+      lam('tat-ca', lamTrong)
+    }
   }
 
   if (dangTai && !gio.muc.length) return <KhungCho kieu="dong" />

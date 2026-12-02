@@ -5,12 +5,14 @@ import ONhap from '../../components/ONhap.jsx'
 import NoiDungBaiViet from '../../components/NoiDungBaiViet.jsx'
 import { LOAI_BAI_VIET } from '../../utils/noiDung.js'
 import { docLoi } from '../../utils/loi.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 const TRONG = { tieuDe: '', slug: '', loai: 'TIN_TUC', noiDung: '', hienThi: false }
 
 // Viết / sửa bài viết (UC15, S14). Nội dung chữ thường: dòng trống tách đoạn, "## " tiêu đề mục, "### " ý con,
 // "---" đường kẻ, "- " gạch đầu dòng. Ảnh bìa (UI-4) tải lên sau khi bài đã được tạo.
 export default function SuaBaiViet() {
+  const { xacNhan } = useHopThoai()
   const { id } = useParams()
   const navigate = useNavigate()
   const [form, setForm] = useState(id ? null : TRONG)
@@ -53,7 +55,7 @@ export default function SuaBaiViet() {
   }
 
   const xoa = async () => {
-    if (!window.confirm(`Xóa bài "${goc.tieuDe}"? Không khôi phục được.`)) return
+    if (!(await xacNhan({ tieuDe: 'Xóa bài viết?', noiDung: `Bài "${goc.tieuDe}" sẽ bị xóa và không khôi phục được.`, nutDongY: 'Xóa', nguyHiem: true }))) return
     try {
       await axiosClient.delete(`/quan-tri/bai-viet/${id}`)
       navigate('/quan-tri/bai-viet', { replace: true })
@@ -127,8 +129,11 @@ export default function SuaBaiViet() {
   )
 }
 
-// Ảnh bìa: hiện ở thẻ bài viết (trang Tin tức, trang chủ) và đầu trang đọc bài. Lưu ngay khi chọn ảnh.
+// Ảnh bìa: hiện ở thẻ bài viết (trang Tin tức, trang chủ) và đầu trang đọc bài; bài slug "gioi-thieu" = ảnh tràn viền
+// của trang Giới thiệu, bài slug "dich-vu" = ảnh đầu trang Dịch vụ. Lưu ngay khi chọn ảnh.
 function AnhBia({ goc, doi }) {
+  const { xacNhan } = useHopThoai()
+  const choTrang = { 'gioi-thieu': 'Ảnh này là ảnh lớn tràn viền ở trang Giới thiệu.', 'dich-vu': 'Ảnh này là ảnh đầu trang Dịch vụ.' }[goc.slug]
   const [dangTai, setDangTai] = useState(false)
   const [loi, setLoi] = useState(null)
 
@@ -152,7 +157,7 @@ function AnhBia({ goc, doi }) {
   }
 
   const xoa = async () => {
-    if (!window.confirm('Xóa ảnh bìa của bài này?')) return
+    if (!(await xacNhan({ tieuDe: 'Xóa ảnh bìa?', noiDung: 'Ảnh bìa của bài này sẽ bị xóa.', nutDongY: 'Xóa', nguyHiem: true }))) return
     setDangTai(true)
     setLoi(null)
     try {
@@ -179,6 +184,7 @@ function AnhBia({ goc, doi }) {
         {goc.anhBia && <button type="button" className="nut-phu nut-nguy-hiem" disabled={dangTai} onClick={xoa}>Xóa ảnh</button>}
       </div>
       <small className="goi-y">JPG, PNG hoặc WEBP; nên dùng ảnh ngang, rộng ≥ 1200px. Ảnh được lưu ngay, không cần bấm Lưu.</small>
+      {choTrang && <small className="goi-y">{choTrang}</small>}
       {loi && <small className="loi">{loi}</small>}
     </div>
   )

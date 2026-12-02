@@ -6,12 +6,14 @@ import { dinhDangThoiGian } from '../../utils/kho.js'
 import { KENH_BAN, giayConLai, tenDonViThu } from '../../utils/donHang.js'
 import { docLoi } from '../../utils/loi.js'
 import { dinhDangTien } from '../../utils/sanPham.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 // Đối soát thanh toán (UC19, sơ đồ S17) – NV bán hàng, chủ cửa hàng.
 // Chuyển khoản: dò sao kê theo nội dung (= mã đơn), nhập số tiền đã vào → khớp thì ghi Đã thanh toán và tự xác nhận đơn.
 // COD: đối chiếu bảng kê của đơn vị vận chuyển / tiền két tại quầy → khớp thì ghi Đã đối soát.
 // Nhập nhiều đơn rồi bấm "Đối soát" một lượt; đơn lệch giữ nguyên và được liệt kê kèm lý do.
 export default function DoiSoat() {
+  const { xacNhan } = useHopThoai()
   const [params, setParams] = useSearchParams()
   const loai = params.get('loai') === 'COD' ? 'COD' : 'CHUYEN_KHOAN'
   const donVi = params.get('donVi') || ''
@@ -56,7 +58,7 @@ export default function DoiSoat() {
 
   const doiSoat = async () => {
     if (dong.length === 0) return
-    if (!window.confirm(`Đối soát ${dong.length} đơn, tổng nhập ${dinhDangTien(tongNhap)}?`)) return
+    if (!(await xacNhan({ tieuDe: 'Xác nhận đối soát?', noiDung: `Đối soát ${dong.length} đơn, tổng nhập ${dinhDangTien(tongNhap)}.`, nutDongY: 'Đối soát' }))) return
     setDangGui(true)
     setLoi(null)
     try {

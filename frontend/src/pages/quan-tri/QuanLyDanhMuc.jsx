@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import axiosClient from '../../api/axiosClient.js'
 import ONhap from '../../components/ONhap.jsx'
 import { docLoi } from '../../utils/loi.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 const TRONG = { ten: '', slug: '', thuTu: 0, choPhepDoiTra: true }
 
 // Chủ cửa hàng thêm / sửa / xóa danh mục (UC12). Danh mục còn sản phẩm thì không xóa được.
 // Lát 13: bỏ tick "Cho phép đổi trả" ở danh mục Chiết – hàng thuộc danh mục đó không đổi trả được.
 export default function QuanLyDanhMuc() {
+  const { xacNhan } = useHopThoai()
   const [danhSach, setDanhSach] = useState(null)
   const [form, setForm] = useState(TRONG)
   const [dangSua, setDangSua] = useState(null) // id danh mục đang sửa, null = thêm mới
@@ -54,7 +56,7 @@ export default function QuanLyDanhMuc() {
   }
 
   const xoa = async (dm) => {
-    if (!window.confirm(`Xóa danh mục "${dm.ten}"?`)) return
+    if (!(await xacNhan({ tieuDe: 'Xóa danh mục?', noiDung: `Danh mục "${dm.ten}" sẽ bị xóa.`, nutDongY: 'Xóa', nguyHiem: true }))) return
     setLoi(null)
     setThongBao(null)
     try {

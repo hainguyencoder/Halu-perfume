@@ -2129,3 +2129,27 @@ img.anh-lanh, .anh-lanh > img { filter: saturate(0.55) brightness(0.97); }
       var(--navy);
   }
 }
+
+/* ===== Hộp thoại xác nhận / thông báo (HopThoaiContext.jsx, nâng cấp 2026-12-02) – thay confirm / alert / prompt của trình duyệt,
+   dùng chung trang khách và quản trị. Nút hành động nguy hiểm (xóa…) nền đỏ; Esc / bấm ra ngoài = Hủy. ===== */
+.hop-thoai {
+  box-sizing: border-box; width: min(440px, calc(100vw - 32px)); max-width: none; padding: 0; border: 0;
+  border-top: 3px solid var(--navy); border-radius: var(--bo); background: var(--nen-the); color: var(--chu);
+  box-shadow: 0 24px 60px rgba(11, 31, 58, 0.28); font-family: var(--font); line-height: 1.4;
+}
+.hop-thoai::backdrop { background: rgba(7, 21, 40, 0.55); backdrop-filter: blur(2px); }
+.hop-thoai[open] { animation: ht-vao 0.2s ease; }
+@keyframes ht-vao { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.hop-thoai-khung { padding: 24px 24px 20px; }
+.hop-thoai h2 { margin: 0 0 10px; color: var(--navy); font-size: 1.2rem; font-weight: 600; line-height: 1.35; }
+.hop-thoai p { margin: 0; color: var(--chu-nhat); line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.hop-thoai-lien-ket {
+  box-sizing: border-box; width: 100%; margin-top: 14px; padding: 8px 12px; border: 1px solid var(--vien-dam);
+  border-radius: var(--bo-nho); background: var(--nen-nhat); font-size: 0.875rem;
+}
+.hop-thoai-nut { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.hop-thoai-nut button { min-width: 96px; padding: 9px 18px; }
+.hop-thoai-nut .nut-phu { padding: 8px 18px; }
+.hop-thoai-nut .nut-nguy-hiem-dac:hover:not(:disabled) { background: var(--loi); filter: brightness(0.9); }
+@media (max-width: 420px) { .hop-thoai-nut button { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .hop-thoai[open] { animation: none; } }

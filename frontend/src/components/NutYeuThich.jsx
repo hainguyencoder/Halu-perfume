@@ -4,10 +4,12 @@ import { useAuth } from '../store/AuthContext.jsx'
 import { useYeuThich } from '../store/YeuThichContext.jsx'
 import { useThongBaoNhanh } from '../store/ThongBaoNhanhContext.jsx'
 import { TraiTim } from './BieuTuong.jsx'
+import { useHopThoai } from '../store/HopThoaiContext.jsx'
 
 // Nút trái tim (sơ đồ S5). Chưa đăng nhập thì chuyển sang trang đăng nhập, xong quay lại trang đang xem.
 // coChu = hiện thêm chữ "Yêu thích" / "Đã thích" (dùng ở trang chi tiết).
 export default function NutYeuThich({ sanPhamId, coChu = false, className = '' }) {
+  const { thongBao } = useHopThoai()
   const { phien } = useAuth()
   const { daThich, doi } = useYeuThich()
   const { bao } = useThongBaoNhanh()
@@ -29,7 +31,7 @@ export default function NutYeuThich({ sanPhamId, coChu = false, className = '' }
       bao(thichMoi ? 'Đã thêm vào danh sách yêu thích.' : 'Đã bỏ khỏi danh sách yêu thích.',
         thichMoi ? { lienKet: { den: '/yeu-thich', nhan: 'Xem →' } } : undefined)
     } catch (err) {
-      window.alert(err.message)
+      thongBao({ tieuDe: 'Chưa cập nhật được yêu thích', noiDung: err.message })
     } finally {
       setDangGui(false)
     }

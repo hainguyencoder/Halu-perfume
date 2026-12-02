@@ -4,9 +4,11 @@ import axiosClient from '../../api/axiosClient.js'
 import PhanTrang from '../../components/PhanTrang.jsx'
 import { dinhDangTien } from '../../utils/sanPham.js'
 import { docLoi } from '../../utils/loi.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 // Danh sách sản phẩm cho chủ cửa hàng: tìm, lọc đang bán / đang ẩn, ẩn / hiện, xóa (sơ đồ 2.4)
 export default function QuanLySanPham() {
+  const { xacNhan } = useHopThoai()
   const [tuKhoa, setTuKhoa] = useState('')
   const [dieuKien, setDieuKien] = useState({ tuKhoa: '', dangBan: '', trang: 0 })
   const [ketQua, setKetQua] = useState(null)
@@ -38,7 +40,7 @@ export default function QuanLySanPham() {
   }
 
   const xoa = async (sp) => {
-    if (!window.confirm(`Xóa "${sp.ten}"?\nSản phẩm đã có đơn hàng hoặc đã nhập kho sẽ chỉ bị ẩn.`)) return
+    if (!(await xacNhan({ tieuDe: 'Xóa sản phẩm?', noiDung: `"${sp.ten}" sẽ bị xóa. Sản phẩm đã có đơn hàng hoặc đã nhập kho sẽ chỉ bị ẩn.`, nutDongY: 'Xóa', nguyHiem: true }))) return
     setLoi(null)
     setThongBao(null)
     try {

@@ -2563,6 +2563,10 @@ Cách làm mỗi lát UI: xem ảnh frame → so với trang đang có → dựn
   - "Filter by Category" của Figma bỏ (tin tức không có danh mục). Ảnh xen giữa bài viết (frame Blog page) **chưa làm** – nội dung vẫn là
     chữ thường, chỉ có một ảnh bìa. Chia sẻ: Facebook + sao chép liên kết (bỏ Twitter / LinkedIn).
   - "Bài trước" = tin đăng ngay trước (cũ hơn), "Bài sau" = tin đăng ngay sau (mới hơn), chỉ trong loại TIN_TUC đang hiện.
+  - (Sửa 2026-12-02, người dùng tải ảnh bìa cho bài Giới thiệu mà trang không đổi) **Ảnh bìa dùng cho 2 trang cố định**: bài slug `gioi-thieu`
+    → ảnh tràn viền của trang Giới thiệu (sau mục `##` đầu tiên; bài chưa có mục `##` thì ngay sau đầu trang); bài slug `dich-vu` → ảnh nền
+    đầu trang Dịch vụ. Chưa có ảnh bìa thì giữ ảnh mặc định trong `assets/`. Ảnh nền đầu trang Giới thiệu và 6 ảnh khối Dịch vụ vẫn cố định.
+    Form quản trị ghi rõ ảnh bìa của 2 bài này hiện ở đâu. Chỉ sửa frontend, không đổi API.
 - [x] UI-5 Các trang khách còn lại (2026-11-14) – không có trong Figma, dựng cùng bộ giao diện (tiêu đề navy + đường kẻ nhấn,
   số đánh mục 01–04 kiểu trang Dịch vụ, ô nhập cao 48 bo 10, khối nền trắng ánh bạc). Chỉ đổi giao diện, **không đổi API**.
   - **Đăng nhập / đăng ký / quên / đặt lại mật khẩu**: `KhungXacThuc.jsx` – thẻ hai nửa: trái dải navy có ảnh `chao-mung.webp` (logo,

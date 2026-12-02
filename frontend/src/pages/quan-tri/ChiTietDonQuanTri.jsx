@@ -9,6 +9,7 @@ import {
 import { BUOC_DOI_TRA, HINH_THUC_DT } from '../../utils/doiTra.js'
 import { docLoi } from '../../utils/loi.js'
 import { dinhDangTien } from '../../utils/sanPham.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 const DON_VI_GOI_Y = ['GHN', 'GHTK', 'Viettel Post', 'J&T Express', 'Ahamove', 'Shipper cửa hàng']
 
@@ -17,6 +18,7 @@ const DON_VI_GOI_Y = ['GHN', 'GHTK', 'Viettel Post', 'J&T Express', 'Ahamove', '
 // Vận đơn nhập tay (lát 6). Lát 7: đối soát tiền một đơn (UC19) – nút DOI_SOAT.
 // Lát 9: đơn hủy đã nhận tiền – nút HOAN_TIEN; danh sách yêu cầu đổi trả của đơn.
 export default function ChiTietDonQuanTri() {
+  const { xacNhan } = useHopThoai()
   const { id } = useParams()
   const { state } = useLocation()
   const [dl, setDl] = useState(null) // { don, taiKhoan, thaoTac, luuY }
@@ -128,7 +130,7 @@ export default function ChiTietDonQuanTri() {
             {vd && <button type="button" className="nut-phu" onClick={() => setPhieuIn('GIAO')}>In phiếu giao</button>}
             {co('BAN_GIAO') && (
               <button type="button" disabled={dangGui}
-                onClick={() => window.confirm(`Xác nhận đã bàn giao kiện cho ${vd.donVi}? Hàng sẽ được trừ khỏi kho.`)
+                onClick={async () => (await xacNhan({ tieuDe: 'Bàn giao cho shipper?', noiDung: `Xác nhận đã bàn giao kiện cho ${vd.donVi}? Hàng sẽ được trừ khỏi kho.`, nutDongY: 'Đã bàn giao' }))
                   && gui('ban-giao', null, `Đã bàn giao cho ${vd.donVi}, đã trừ kho.`)}>Đã bàn giao shipper</button>
             )}
             {co('KHACH_DA_NHAN') && (
@@ -139,7 +141,7 @@ export default function ChiTietDonQuanTri() {
             )}
             {co('NHAN_HANG_HOAN') && (
               <button type="button" disabled={dangGui}
-                onClick={() => window.confirm('Kho đã nhận lại đủ hàng? Hàng được nhập lại kho và đơn chuyển sang Đã hủy.')
+                onClick={async () => (await xacNhan({ tieuDe: 'Nhận lại hàng hoàn về?', noiDung: 'Kho đã nhận lại đủ hàng? Hàng được nhập lại kho và đơn chuyển sang Đã hủy.', nutDongY: 'Đã nhận lại hàng' }))
                   && gui('nhan-hang-hoan', {}, 'Đã nhập lại kho, đơn đã hủy. Chai hỏng (nếu có) hãy lập phiếu hàng hỏng ở trang Tồn kho.')}>Đã nhận lại hàng</button>
             )}
             {co('HOAN_TIEN') && (

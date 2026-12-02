@@ -9,10 +9,12 @@ import { NHOM_DON_KHACH, PHUONG_THUC, TRANG_THAI_DON, TRANG_THAI_TT, TRANG_THAI_
 import { docLoi } from '../../utils/loi.js'
 import { dinhDangTien } from '../../utils/sanPham.js'
 import KhungCho from '../../components/KhungCho.jsx'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 // "Đơn hàng của tôi" (UC05, sơ đồ S9): thẻ theo nhóm trạng thái, mỗi đơn một thẻ; bấm vào để xem chi tiết / hủy.
 // Nhóm đang xem nằm trên URL (?nhom=DANG_GIAO).
 export default function DonHangCuaToi() {
+  const { xacNhan } = useHopThoai()
   const [params, setParams] = useSearchParams()
   const nhom = params.get('nhom') || ''
   const trang = Number(params.get('trang')) || 0
@@ -34,7 +36,7 @@ export default function DonHangCuaToi() {
 
   // Khách bấm "Đã nhận được hàng" ngay trên thẻ đơn: hỏi lại, gửi, tải lại danh sách + số đếm
   const daNhanHang = async (maDon) => {
-    if (!window.confirm('Bạn đã nhận đủ hàng, đúng sản phẩm?\n\nSau khi xác nhận, đơn chuyển sang Đã nhận hàng và bắt đầu tính 7 ngày đổi trả.')) return
+    if (!(await xacNhan({ tieuDe: 'Xác nhận đã nhận hàng?', noiDung: 'Bạn đã nhận đủ hàng, đúng sản phẩm? Sau khi xác nhận, đơn chuyển sang "Đã nhận hàng" và bắt đầu tính 7 ngày đổi trả.', nutDongY: 'Đã nhận hàng', nutHuy: 'Chưa' }))) return
     setDangNhan(maDon)
     setThongBao(null)
     try {

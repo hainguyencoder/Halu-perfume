@@ -26,7 +26,8 @@ export default function DichVu() {
   return (
     <div className="trang-noi-dung">
       <DuongDan muc={[{ nhan: 'Dịch vụ' }]} />
-      <DauTrangAnh anh={anhHero} tieuDe={bai.tieuDe} khoi={mo} />
+      {/* Ảnh đầu trang = ảnh bìa của bài (tải ở quản trị), chưa có thì ảnh mặc định */}
+      <DauTrangAnh anh={bai.anhBia || anhHero} tieuDe={bai.tieuDe} khoi={mo} />
       {muc.map((m, i) => (
         <section key={i} className="dv-muc">
           {m.tieuDe && <h2 className="nd-tieu-de-muc">{m.tieuDe}</h2>}

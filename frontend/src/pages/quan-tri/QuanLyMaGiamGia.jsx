@@ -4,6 +4,7 @@ import ONhap from '../../components/ONhap.jsx'
 import PhanTrang from '../../components/PhanTrang.jsx'
 import { LOAI_GIAM, TINH_TRANG_MA, dinhDangNgay } from '../../utils/donHang.js'
 import { docLoi } from '../../utils/loi.js'
+import { useHopThoai } from '../../store/HopThoaiContext.jsx'
 
 const homNay = () => new Date().toLocaleDateString('sv-SE') // yyyy-MM-dd theo giờ máy
 const TRONG = () => ({
@@ -17,6 +18,7 @@ const so = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
 // Mã đã dùng cho đơn thì không xóa được; muốn ngừng thì sửa ngày hết hạn.
 // Lát 5 nâng cấp: mã "công khai" được gắn lên banner và gợi ý lúc mua; mã riêng chỉ người được báo mới dùng.
 export default function QuanLyMaGiamGia() {
+  const { xacNhan } = useHopThoai()
   const [ketQua, setKetQua] = useState(null)
   const [trang, setTrang] = useState(0)
   const [tuKhoa, setTuKhoa] = useState('')
@@ -79,7 +81,7 @@ export default function QuanLyMaGiamGia() {
   }
 
   const xoa = async (m) => {
-    if (!window.confirm(`Xóa mã "${m.ma}"?`)) return
+    if (!(await xacNhan({ tieuDe: 'Xóa mã giảm giá?', noiDung: `Mã "${m.ma}" sẽ bị xóa.`, nutDongY: 'Xóa', nguyHiem: true }))) return
     setLoi(null)
     setThongBao(null)
     try {

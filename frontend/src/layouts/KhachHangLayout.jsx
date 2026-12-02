@@ -145,8 +145,8 @@ function ChanTrang() {
   const [danhMuc, setDanhMuc] = useState([])
 
   useEffect(() => {
-    axiosClient.get('/bai-viet/lien-ket').then(({ data }) => setLienKet(data)).catch(() => {})
-    axiosClient.get('/danh-muc').then(({ data }) => setDanhMuc(data)).catch(() => {})
+    axiosClient.get('/bai-viet/lien-ket').then(({ data }) => setLienKet(data)).catch(() => { })
+    axiosClient.get('/danh-muc').then(({ data }) => setDanhMuc(data)).catch(() => { })
   }, [])
 
   const chinhSach = lienKet.filter((b) => b.loai === 'CHINH_SACH')
@@ -158,8 +158,8 @@ function ChanTrang() {
       <div className="khung-chan-trang">
         <div className="cot-thuong-hieu">
           <Logo />
-          <p className="khau-hieu">Nước hoa chính hãng cho mọi dịp</p>
-          <p>Đủ dung tích từ chiết mini đến full size, tư vấn chọn mùi theo phong cách của bạn.</p>
+          <p className="khau-hieu">Nước hoa chính hãng – Minh bạch từng tầng hương.</p>
+          <p>Tự tin tỏa sáng theo cách riêng của bạn.</p>
           <Link to="/goi-y" className="nut">Tìm mùi hương của bạn</Link>
         </div>
         <div className="cot-lien-ket">
