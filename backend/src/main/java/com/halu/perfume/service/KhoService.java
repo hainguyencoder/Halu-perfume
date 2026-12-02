@@ -466,7 +466,9 @@ public class KhoService {
     /**
      * Lấy biến thể và khóa dòng tới hết giao dịch; mọi thay đổi số tồn phải đi qua đây.
      * Biến thể có thể đã được đọc trước đó trong cùng giao dịch (ví dụ qua giỏ hàng, đơn hàng): khi đó Hibernate
-     * trả lại bản cũ trong bộ nhớ. refresh … FOR UPDATE đọc lại số tồn mới nhất sau khi đã khóa.
+     * trả lại bản cũ trong bộ nhớ dù câu khóa đã chạy, nên phải refresh để đọc lại số tồn sau khi đã khóa.
+     * Câu refresh chỉ thấy số mới nhất nhờ mức cô lập READ COMMITTED (spring.datasource.hikari.transaction-isolation);
+     * để REPEATABLE READ mặc định của MySQL thì giao dịch sau vẫn thấy số cũ → bán vượt tồn khi đặt cùng lúc (lỗi L-01).
      * Gọi trước khi sửa biến thể (refresh bỏ các thay đổi chưa ghi).
      */
     public BienThe khoaBienThe(Long bienTheId) {

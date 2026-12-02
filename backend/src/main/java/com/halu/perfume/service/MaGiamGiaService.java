@@ -180,6 +180,7 @@ public class MaGiamGiaService {
     /**
      * Khóa mã, kiểm tra còn dùng được rồi tăng lượt dùng. Gọi trong @Transactional của đặt hàng;
      * đặt hàng lỗi thì lượt dùng tự hoàn lại cùng giao dịch.
+     * refresh sau câu khóa đọc lại daDung mới nhất nhờ mức cô lập READ COMMITTED (xem KhoService.khoaBienThe, lỗi L-02).
      */
     public MaGiamGia dungMa(String ma, long tamTinh) {
         MaGiamGia m = maGiamGiaRepository.khoaTheoMa(chuanHoa(ma))

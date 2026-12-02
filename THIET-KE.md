@@ -1420,6 +1420,31 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   **Nâng cấp 2026-11-20 – gợi ý mã giảm giá:** mã có cờ "Gợi ý cho khách" (`MaGiamGia.congKhai`, mã cũ = mã riêng); giỏ hàng có một dòng
   gợi ý (mã tốt nhất dùng được / mua thêm bao nhiêu để dùng mã), trang đặt hàng có danh sách mã đủ / gần đủ điều kiện với nút **Dùng**
   (`components/GoiYMaGiamGia.jsx`). Cùng đợt: lát 6 (đơn tại quầy) và lát 10 (banner gắn mã) – xem quyết định "(Lát 5 / 6 / 10 nâng cấp)".
+  - [x] **(Lát 5 sửa lỗi – phát hiện 2026-12-02 khi chạy kiểm thử tích hợp; ĐÃ SỬA 2026-12-02 theo cách (a))** Hai lỗi cùng một nguyên nhân, xem trang
+    "Lỗi phát hiện" trong `D:\HALU perfume\HALU-kiem-thu.xlsx`:
+    - **L-01 – Bán vượt tồn khi nhiều khách đặt CÙNG LÚC (nghiêm trọng, TH-33):** món còn 1 chai, 3 khách bấm "Đặt hàng" đồng thời → cả 3 đơn
+      được tạo, mỗi đơn ghi 1 dòng `GIU_HANG` nhưng `dangGiu` cuối cùng chỉ = 1 (ghi đè lẫn nhau). Đặt lần lượt thì vẫn chặn đúng (TH-60 đạt).
+    - **L-02 – Mã giảm giá bị dùng quá lượt (TH-59):** mã `soLuot = 1`, 3 khách dùng cùng lúc → cả 3 đơn được giảm, `daDung` chỉ ghi 1.
+    - **Nguyên nhân:** `KhoService.khoaBienThe` và `MaGiamGiaService.dungMa` có khóa dòng (`SELECT … FOR UPDATE`, khóa chặn đúng), nhưng
+      biến thể / mã đã nằm sẵn trong bộ nhớ của Hibernate (nạp từ giỏ hàng, lúc xem trước) nên kết quả câu khóa không cập nhật đối tượng;
+      `entityManager.refresh(...)` ngay sau đó là câu đọc thường, mà MySQL mặc định **REPEATABLE READ** trả "ảnh chụp" lúc giao dịch bắt
+      đầu → giao dịch sau vẫn thấy `dangGiu` / `daDung` cũ. (Xem bằng log SQL: 3 luồng cùng `for update`, sau đó mỗi luồng `update bien_the
+      set dang_giu=1`.)
+    - **Cách sửa đề xuất (chọn 1):** (a) đặt mức cô lập READ COMMITTED cho kết nối – `spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_COMMITTED`
+      trong `application.properties` (gọn nhất, sửa cả hai lỗi và mọi chỗ khóa khác); hoặc (b) trong `khoaBienThe` / `dungMa`: `entityManager.detach(...)`
+      đối tượng trước khi chạy câu khóa rồi dùng luôn kết quả câu khóa, bỏ `refresh`. Không đổi API, không đổi giao diện.
+    - **Chỗ dùng chung cần chạy lại sau khi sửa:** mọi nơi gọi `khoaBienThe` – đặt hàng web (lát 5), đơn tại quầy / Zalo, đơn đổi hàng (lát 6, 9),
+      phiếu nhập / hàng hỏng / kiểm kê (lát 3), phiếu chiết (lát 13); `dungMa` – đặt hàng web và tại quầy.
+    - **Xong khi:** chạy lại kịch bản tích hợp (backend thử 8081 + `halu_test`): TH-33 (3 khách cùng lúc món còn 1 → đúng 1 đơn), TH-59 (mã 1 lượt
+      → đúng 1 đơn được giảm), TH-60 và các TH đặt hàng / kho khác vẫn đạt; 50 test JUnit vẫn đạt; cập nhật trạng thái TH-33, TH-59 và
+      trang "Lỗi phát hiện" trong file Excel; đánh dấu mục này.
+    - **Đã sửa (2026-12-02):** chọn cách (a) – thêm `spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_COMMITTED` vào
+      `application.properties` (áp cho mọi giao dịch, cả backend 8080 của người dùng sau khi tự khởi động lại); code khóa giữ nguyên
+      (`khoaBienThe`, `dungMa`, `traLuot` vẫn khóa rồi refresh), chỉ thêm chú thích giải thích vì sao cần READ COMMITTED.
+      **Quy tắc từ nay:** không đổi mức cô lập về REPEATABLE READ; chỗ khóa mới cũng theo mẫu "câu khóa + refresh".
+      Kiểm lại: 50 test JUnit đạt; chạy lại toàn bộ 60 tình huống tích hợp (8081 + `halu_test`, đã xóa) **60/60 đạt** (TH-33: 1 đơn thành công,
+      2 đơn 409 "tạm hết hàng", giữ 1; TH-59: 1 đơn được giảm, 2 đơn 400 hết lượt, CSDL ghi 1 lượt); chạy riêng "3 khách cùng lúc món còn 1"
+      thêm 5 lần – cả 5 lần đúng.
 - [x] **Lát 6** – Xử lý đơn, đơn tại quầy, đóng gói, giao vận: VanDon, TrangThaiVD; NV bán hàng xác nhận / hủy (nhả hàng, trả lượt mã);
   NV kho đóng gói → nhập vận đơn tay → bàn giao (trừ kho) → đã giao (COD: CHO_THU_HO) / hoàn về → nhận lại hàng (nhập lại kho, đơn hủy);
   tạo đơn tại quầy / Zalo / Facebook (gắn tài khoản khách hoặc khách lẻ, nhận tại quầy đi thẳng tới DA_GIAO); in phiếu đóng gói / phiếu giao;
