@@ -3,6 +3,7 @@ package com.halu.perfume.exception;
 import com.halu.perfume.dto.response.LoiResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -34,6 +35,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NghiepVuException.class)
     public ResponseEntity<LoiResponse> nghiepVu(NghiepVuException e) {
         return ResponseEntity.status(e.getTrangThai()).body(new LoiResponse(e.getMessage(), e.getChiTiet()));
+    }
+
+    /** Lát 1 nâng cấp bảo mật: thử quá nhiều lần → 429, kèm Retry-After (giây). */
+    @ExceptionHandler(QuaNhieuYeuCauException.class)
+    public ResponseEntity<LoiResponse> quaNhieuYeuCau(QuaNhieuYeuCauException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getSoGiayCho()))
+                .body(new LoiResponse(e.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

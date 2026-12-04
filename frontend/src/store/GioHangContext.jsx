@@ -34,7 +34,7 @@ const GioHangContext = createContext(null)
 
 export function GioHangProvider({ children }) {
   const { phien } = useAuth()
-  const token = phien?.token
+  const daDangNhap = !!phien // token nằm trong cookie HttpOnly (lát 1 nâng cấp bảo mật)
   const [gio, setGio] = useState(GIO_RONG)
   const [dangTai, setDangTai] = useState(true)
   // Các câu báo khi gộp giỏ tạm (dòng bị bỏ / giảm số lượng), hiện ở trang giỏ hàng
@@ -51,14 +51,14 @@ export function GioHangProvider({ children }) {
 
   const taiLai = useCallback(async () => {
     try {
-      const data = token ? (await axiosClient.get('/gio-hang')).data : await xemTam(docTam())
+      const data = daDangNhap ? (await axiosClient.get('/gio-hang')).data : await xemTam(docTam())
       setGio(data)
     } catch {
       // không tải được thì giữ nguyên giỏ đang hiện
     } finally {
       setDangTai(false)
     }
-  }, [token])
+  }, [daDangNhap])
 
   // Lần gộp giỏ tạm đang chạy: tải giỏ phải chờ gộp xong
   const dangGop = useRef(Promise.resolve())
@@ -67,16 +67,16 @@ export function GioHangProvider({ children }) {
   useEffect(() => {
     setDangTai(true)
     const tam = docTam()
-    if (token && tam.length) {
+    if (daDangNhap && tam.length) {
       luuTam([]) // xóa trước để không gộp hai lần
       dangGop.current = axiosClient.post('/gio-hang/gop', { muc: tam })
         .then(({ data }) => setThongBaoGop(data.thongBao || []))
         .catch(() => luuTam(tam)) // gộp lỗi: giữ lại giỏ tạm, lần đăng nhập sau gộp tiếp
-    } else if (!token) {
+    } else if (!daDangNhap) {
       setThongBaoGop([])
     }
     dangGop.current.finally(taiLai)
-  }, [token, taiLai])
+  }, [daDangNhap, taiLai])
 
   // Khách vãng lai: thử danh sách mới; dòng vừa đổi phải mua được thì mới lưu
   const thuTam = async (dsMoi, bienTheId) => {
@@ -91,7 +91,7 @@ export function GioHangProvider({ children }) {
 
   const them = async (bienTheId, soLuong) => {
     try {
-      if (token) {
+      if (daDangNhap) {
         const { data } = await axiosClient.post('/gio-hang/muc', { bienTheId, soLuong })
         setGio(data)
         return data
@@ -112,7 +112,7 @@ export function GioHangProvider({ children }) {
 
   const capNhat = async (bienTheId, soLuong) => {
     try {
-      if (token) {
+      if (daDangNhap) {
         const { data } = await axiosClient.put(`/gio-hang/muc/${bienTheId}`, { soLuong })
         setGio(data)
         return data
@@ -135,7 +135,7 @@ export function GioHangProvider({ children }) {
 
   const xoa = async (bienTheId) => {
     try {
-      const data = token
+      const data = daDangNhap
         ? (await axiosClient.delete(`/gio-hang/muc/${bienTheId}`)).data
         : await xemTam(docTam().filter((m) => m.bienTheId !== bienTheId))
       setGio(data)
@@ -147,7 +147,7 @@ export function GioHangProvider({ children }) {
 
   const lamTrong = async () => {
     try {
-      if (token) await axiosClient.delete('/gio-hang')
+      if (daDangNhap) await axiosClient.delete('/gio-hang')
       else luuTam([])
       setGio(GIO_RONG)
     } catch (err) {

@@ -516,6 +516,10 @@ a.thuong-hieu:hover { color: var(--nhan-chu); }
   .phieu-in table { width: 100%; border-collapse: collapse; margin: 8px 0; }
   .phieu-in th, .phieu-in td { border: 1px solid #000; padding: 4px 6px; text-align: left; }
   .phieu-in .thu-ho { font-size: 15pt; }
+  /* Sửa lỗi L-06: hóa đơn bán tại quầy */
+  .phieu-in .so { text-align: right; }
+  .hoa-don-in .dong-tien { display: flex; justify-content: space-between; max-width: 420px; margin-left: auto; }
+  .hoa-don-in .cam-on { margin-top: 16px; text-align: center; font-style: italic; }
 }
 
 /* ----- Lát 7: đơn hàng của tôi, hủy đơn, đối soát ----- */

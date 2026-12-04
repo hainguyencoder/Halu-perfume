@@ -7,7 +7,8 @@ export default defineConfig({
     port: 3000,
     // Gọi /api/... sẽ được chuyển sang backend Spring Boot
     proxy: {
-      '/api': 'http://localhost:8080',
+      // xfwd: báo backend IP thật của trình duyệt (X-Forwarded-For) để giới hạn số lần thử đăng nhập theo máy
+      '/api': { target: 'http://localhost:8080', xfwd: true },
       // Ảnh sản phẩm, logo cũ đã tải lên
       '/uploads': 'http://localhost:8080',
     },

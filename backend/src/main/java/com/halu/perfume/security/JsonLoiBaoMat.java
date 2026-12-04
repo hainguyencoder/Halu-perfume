@@ -15,36 +15,50 @@ import java.io.IOException;
 
 /**
  * Trả lỗi 401 / 403 ở bộ lọc bảo mật theo cùng định dạng { "thongBao": "..." } như GlobalExceptionHandler.
- * 401: chưa đăng nhập, token sai / hết hạn, tài khoản bị khóa. 403: đã đăng nhập nhưng vai trò không đủ.
+ * 401: chưa đăng nhập, token sai / hết hạn / cấp trước lần đổi mật khẩu, tài khoản bị khóa. 403: đã đăng nhập nhưng vai trò không đủ.
+ * Lát 1 nâng cấp: token trong cookie bị từ chối thì xóa luôn cookie, để các trang xem công khai không bị 401 mãi.
  */
 @Component
 public class JsonLoiBaoMat implements AuthenticationEntryPoint, AccessDeniedHandler {
+
+    private final CookieDangNhap cookieDangNhap;
+
+    public JsonLoiBaoMat(CookieDangNhap cookieDangNhap) {
+        this.cookieDangNhap = cookieDangNhap;
+    }
 
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException loi) throws IOException {
         String thongBao;
+        boolean tokenBiTuChoi = true;
         if (loi instanceof DisabledException) {
             thongBao = "Tài khoản đã bị khóa, vui lòng liên hệ cửa hàng";
+        } else if (loi instanceof MatKhauDaDoiException) {
+            thongBao = MatKhauDaDoiException.THONG_BAO; // sửa lỗi L-03
         } else if (loi instanceof InvalidBearerTokenException) {
             thongBao = "Phiên đăng nhập đã hết hạn hoặc không hợp lệ, vui lòng đăng nhập lại";
         } else {
             thongBao = "Bạn cần đăng nhập";
+            tokenBiTuChoi = false;
         }
-        ghi(response, HttpServletResponse.SC_UNAUTHORIZED, thongBao);
+        if (tokenBiTuChoi) {
+            cookieDangNhap.xoa(response);
+        }
+        ghiLoi(response, HttpServletResponse.SC_UNAUTHORIZED, thongBao);
     }
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException loi) throws IOException {
-        ghi(response, HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền thực hiện thao tác này");
+        ghiLoi(response, HttpServletResponse.SC_FORBIDDEN, "Bạn không có quyền thực hiện thao tác này");
     }
 
-    private void ghi(HttpServletResponse response, int maLoi, String thongBao) throws IOException {
+    /** Thông báo là chuỗi cố định trong code, không chứa dấu nháy kép nên ghép trực tiếp được. */
+    static void ghiLoi(HttpServletResponse response, int maLoi, String thongBao) throws IOException {
         response.setStatus(maLoi);
         response.setCharacterEncoding("UTF-8");
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        // Thông báo là chuỗi cố định ở trên, không chứa dấu nháy kép nên ghép trực tiếp được
         response.getWriter().write("{\"thongBao\":\"" + thongBao + "\"}");
     }
 }

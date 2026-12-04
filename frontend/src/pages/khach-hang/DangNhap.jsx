@@ -1,20 +1,28 @@
-import { useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import axiosClient from '../../api/axiosClient.js'
 import KhungXacThuc from '../../components/KhungXacThuc.jsx'
 import ONhap from '../../components/ONhap.jsx'
 import { useAuth, VAI_TRO_NHAN_VIEN } from '../../store/AuthContext.jsx'
+import { docLyDoDangXuat, xoaLyDoDangXuat } from '../../store/phienLuuTru.js'
 import { docLoi } from '../../utils/loi.js'
 
 export default function DangNhap() {
   const { phien, dangNhap } = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
   const [form, setForm] = useState({ email: '', matKhau: '' })
   const [loi, setLoi] = useState(null)
   const [dangGui, setDangGui] = useState(false)
+  // Sửa lỗi L-04: vì sao bị đưa về đây (tài khoản bị khóa, mật khẩu đã đổi, phiên hết hạn) – hiện một lần
+  const [lyDo] = useState(docLyDoDangXuat)
+  useEffect(() => { xoaLyDoDangXuat() }, [])
 
-  if (phien) return <Navigate to="/" replace />
+  // Đã đăng nhập (kể cả ngay sau khi bấm Đăng nhập): về trang đang muốn vào trước đó; nhân viên mặc định vào trang quản trị.
+  // Chỉ chuyển trang ở đây – gọi thêm navigate() trong gui() thì hai lần chuyển đua nhau và nhân viên bị đưa về trang chủ.
+  if (phien) {
+    const macDinh = VAI_TRO_NHAN_VIEN.includes(phien.vaiTro) ? '/quan-tri' : '/'
+    return <Navigate to={location.state?.tu || macDinh} replace />
+  }
 
   const doi = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -24,10 +32,7 @@ export default function DangNhap() {
     setLoi(null)
     try {
       const { data } = await axiosClient.post('/auth/dang-nhap', form)
-      dangNhap(data)
-      // Về trang đang muốn vào trước đó; nhân viên mặc định vào trang quản trị
-      const macDinh = VAI_TRO_NHAN_VIEN.includes(data.vaiTro) ? '/quan-tri' : '/'
-      navigate(location.state?.tu || macDinh, { replace: true })
+      dangNhap(data) // trang vẽ lại với phien → chuyển trang ở phần đầu hàm
     } catch (err) {
       setLoi(docLoi(err))
     } finally {
@@ -39,6 +44,7 @@ export default function DangNhap() {
     <KhungXacThuc tieuDe="Đăng nhập" moTa="Chào mừng bạn quay lại HALU Perfume.">
       <form className="xt-form" onSubmit={gui} noValidate>
         {!loi && location.state?.thongBao && <p className="thong-bao thanh-cong">{location.state.thongBao}</p>}
+        {!loi && !location.state?.thongBao && lyDo && <p className="thong-bao canh-bao" role="alert">{lyDo}</p>}
         {loi && <p className="thong-bao loi">{loi.thongBao}</p>}
         <ONhap nhan="Email" name="email" type="email" autoComplete="email" placeholder="ban@email.com"
           value={form.email} onChange={doi} loi={loi?.chiTiet.email} />

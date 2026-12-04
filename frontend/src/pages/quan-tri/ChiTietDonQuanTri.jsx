@@ -26,7 +26,7 @@ export default function ChiTietDonQuanTri() {
   const [thongBao, setThongBao] = useState(state?.thongBao || null)
   const [dangGui, setDangGui] = useState(false)
   const [moForm, setMoForm] = useState(null) // 'HUY' | 'VAN_DON' | 'HOAN_VE' | 'DOI_SOAT'
-  const [phieuIn, setPhieuIn] = useState(null) // 'DONG_GOI' | 'GIAO'
+  const [phieuIn, setPhieuIn] = useState(null) // 'DONG_GOI' | 'GIAO' | 'HOA_DON'
 
   const tai = useCallback(() => axiosClient.get(`/quan-tri/don-hang/${id}`)
     .then(({ data }) => { setDl(data); setLoi(null) })
@@ -74,6 +74,8 @@ export default function ChiTietDonQuanTri() {
   const vd = don.vanDon
   const nhanTaiQuay = don.diaChiGiao === NHAN_TAI_QUAY && !vd
   const c = loi?.chiTiet || {}
+  // Sửa lỗi L-06: bán tại quầy thì in được hóa đơn đưa khách (khách lẻ không có email nhận hóa đơn)
+  const inHoaDon = don.kenh === 'CUA_HANG' && don.trangThai !== 'DA_HUY'
 
   return (
     <div className="trang-quan-tri">
@@ -102,10 +104,11 @@ export default function ChiTietDonQuanTri() {
       })()}
 
       {/* ----- Thao tác ----- */}
-      {(thaoTac.length > 0 || ['DA_XAC_NHAN', 'DANG_DONG_GOI'].includes(don.trangThai)) && (
+      {(thaoTac.length > 0 || inHoaDon || ['DA_XAC_NHAN', 'DANG_DONG_GOI'].includes(don.trangThai)) && (
         <section className="khung thanh-thao-tac">
           <h2>Xử lý đơn</h2>
           <div className="nhom-nut">
+            {inHoaDon && <button type="button" className="nut-phu" onClick={() => setPhieuIn('HOA_DON')}>In hóa đơn</button>}
             {co('XAC_NHAN') && (
               <button type="button" disabled={dangGui}
                 onClick={() => gui('xac-nhan', null, 'Đã xác nhận đơn. Đơn chuyển sang kho đóng gói.')}>Xác nhận đơn</button>
@@ -257,7 +260,8 @@ export default function ChiTietDonQuanTri() {
         </aside>
       </div>
 
-      {phieuIn && <PhieuIn loai={phieuIn} don={don} />}
+      {phieuIn === 'HOA_DON' && <HoaDonIn don={don} nhanTaiQuay={don.diaChiGiao === NHAN_TAI_QUAY} />}
+      {phieuIn && phieuIn !== 'HOA_DON' && <PhieuIn loai={phieuIn} don={don} />}
     </div>
   )
 }
@@ -379,6 +383,42 @@ function PhieuIn({ loai, don }) {
         </tbody>
       </table>
       <p className="thu-ho">Thu hộ: <strong>{thuHo > 0 ? dinhDangTien(thuHo) : '0 ₫ (đã thanh toán)'}</strong></p>
+    </div>
+  )
+}
+
+// Sửa lỗi L-06: hóa đơn bán hàng in đưa khách mua tại quầy (cùng khung in với phiếu đóng gói / phiếu giao).
+const TEN_THANH_TOAN_HOA_DON = { COD: 'Tiền mặt', CHUYEN_KHOAN: 'Chuyển khoản', VNPAY: 'VNPay' }
+// Với khách chỉ cần biết đã trả hay chưa ("Shipper đã thu tiền", "Đã đối soát" là việc nội bộ của cửa hàng)
+const TIEN_HOA_DON = { CHUA_THANH_TOAN: 'Chưa thanh toán', HOAN_TIEN: 'Đã hoàn tiền' }
+function HoaDonIn({ don, nhanTaiQuay }) {
+  const tt = don.thanhToan
+  const tenThanhToan = tt.phuongThuc === 'COD' && !nhanTaiQuay ? 'Tiền mặt khi nhận hàng (COD)' : TEN_THANH_TOAN_HOA_DON[tt.phuongThuc]
+  return (
+    <div className="phieu-in hoa-don-in">
+      <h2>HALU Perfume – Hóa đơn bán hàng</h2>
+      <p>Mã đơn: <strong>{don.maDon}</strong> · {dinhDangThoiGian(don.ngayDat)}</p>
+      <p>Khách hàng: <strong>{don.nguoiNhan}</strong>{don.sdtNhan ? ` · ${don.sdtNhan}` : ''}</p>
+      {!nhanTaiQuay && <p>Giao tới: {don.diaChiGiao}</p>}
+      <table>
+        <thead><tr><th>Sản phẩm</th><th className="so">SL</th><th className="so">Đơn giá</th><th className="so">Thành tiền</th></tr></thead>
+        <tbody>
+          {don.muc.map((m) => (
+            <tr key={m.bienTheId}>
+              <td>{m.tenSanPham} {m.dungTichMl}ml</td><td className="so">{m.soLuong}</td>
+              <td className="so">{dinhDangTien(m.donGia)}</td><td className="so">{dinhDangTien(m.thanhTien)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="dong-tien"><span>Tạm tính</span><span>{dinhDangTien(don.tamTinh)}</span></p>
+      {don.giamGia > 0 && (
+        <p className="dong-tien"><span>Giảm giá{don.maGiamGia ? ` (mã ${don.maGiamGia})` : ''}</span><span>−{dinhDangTien(don.giamGia)}</span></p>
+      )}
+      {don.phiShip > 0 && <p className="dong-tien"><span>Phí giao hàng</span><span>{dinhDangTien(don.phiShip)}</span></p>}
+      <p className="dong-tien thu-ho"><span>Tổng cộng</span><strong>{dinhDangTien(don.tongTien)}</strong></p>
+      <p>Thanh toán: <strong>{tenThanhToan}</strong> – {TIEN_HOA_DON[tt.trangThai] || 'Đã thanh toán'}</p>
+      <p className="cam-on">Cảm ơn quý khách đã mua hàng tại HALU Perfume!</p>
     </div>
   )
 }

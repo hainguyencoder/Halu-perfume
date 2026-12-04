@@ -1,8 +1,10 @@
 package com.halu.perfume.config;
 
 import com.halu.perfume.repository.NguoiDungRepository;
+import com.halu.perfume.security.CookieDangNhap;
 import com.halu.perfume.security.JsonLoiBaoMat;
 import com.halu.perfume.security.JwtService;
+import com.halu.perfume.security.KiemTraNguonGoc;
 import com.halu.perfume.security.NguoiDungJwtConverter;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.nimbusds.jose.proc.SecurityContext;
@@ -25,7 +27,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
-import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -41,7 +43,8 @@ import java.util.List;
  * - Công khai: POST /api/auth/** (đăng ký, đăng nhập) và các GET xem sản phẩm / nội dung (dùng ở lát sau).
  * - /api/quan-tri/**: nhân viên hoặc chủ cửa hàng. Phân quyền chi tiết hơn dùng @PreAuthorize ở controller.
  * - Còn lại: phải đăng nhập.
- * Không dùng session: mỗi yêu cầu tự mang token trong header Authorization: Bearer ...
+ * Không dùng session: mỗi yêu cầu tự mang token trong cookie HttpOnly halu_token (lát 1 nâng cấp bảo mật,
+ * trước đây là header Authorization: Bearer ...).
  */
 @Configuration
 @EnableMethodSecurity
@@ -58,8 +61,12 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http,
                                             NguoiDungRepository nguoiDungRepository,
-                                            JsonLoiBaoMat jsonLoiBaoMat) throws Exception {
+                                            JsonLoiBaoMat jsonLoiBaoMat,
+                                            CookieDangNhap cookieDangNhap,
+                                            @Value("${app.frontend-url}") String frontendUrl) throws Exception {
         http
+                // Lát 1 nâng cấp: cookie tự gửi theo yêu cầu nên chặn POST/PUT/PATCH/DELETE từ trang lạ
+                .addFilterBefore(new KiemTraNguonGoc(frontendUrl), BearerTokenAuthenticationFilter.class)
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> {
                 })
@@ -78,7 +85,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/quan-tri/**").hasAnyRole("CHU_CUA_HANG", "NV_BAN_HANG", "NV_KHO")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o
-                        .bearerTokenResolver(boQuaTokenOTrangDangNhap())
+                        .bearerTokenResolver(docTokenTuCookie(cookieDangNhap))
                         .jwt(j -> j.jwtAuthenticationConverter(new NguoiDungJwtConverter(nguoiDungRepository)))
                         .authenticationEntryPoint(jsonLoiBaoMat)
                         .accessDeniedHandler(jsonLoiBaoMat))
@@ -89,11 +96,11 @@ public class SecurityConfig {
     }
 
     /**
-     * Đăng ký / đăng nhập không đọc token cũ: token cũ hết hạn không làm hỏng lần đăng nhập mới.
+     * Lát 1 nâng cấp: token chỉ đọc từ cookie HttpOnly {@code halu_token}; header Authorization bị bỏ qua.
+     * Đăng ký / đăng nhập / đăng xuất không đọc token cũ: token cũ hết hạn không làm hỏng lần đăng nhập mới.
      */
-    private BearerTokenResolver boQuaTokenOTrangDangNhap() {
-        DefaultBearerTokenResolver macDinh = new DefaultBearerTokenResolver();
-        return request -> request.getRequestURI().startsWith("/api/auth/") ? null : macDinh.resolve(request);
+    private BearerTokenResolver docTokenTuCookie(CookieDangNhap cookieDangNhap) {
+        return request -> request.getRequestURI().startsWith("/api/auth/") ? null : cookieDangNhap.doc(request);
     }
 
     /** Chủ cửa hàng làm được mọi việc của NV bán hàng và NV kho. */

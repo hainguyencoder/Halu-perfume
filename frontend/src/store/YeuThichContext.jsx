@@ -9,12 +9,12 @@ const YeuThichContext = createContext(null)
 
 export function YeuThichProvider({ children }) {
   const { phien } = useAuth()
-  const token = phien?.token
+  const daDangNhap = !!phien // token nằm trong cookie HttpOnly (lát 1 nâng cấp bảo mật)
   const [dsId, setDsId] = useState(() => new Set())
 
   useEffect(() => {
     let huy = false
-    if (!token) {
+    if (!daDangNhap) {
       setDsId(new Set())
       return undefined
     }
@@ -22,7 +22,7 @@ export function YeuThichProvider({ children }) {
       .then(({ data }) => { if (!huy) setDsId(new Set(data)) })
       .catch(() => {})
     return () => { huy = true }
-  }, [token])
+  }, [daDangNhap])
 
   const daThich = (sanPhamId) => dsId.has(sanPhamId)
 

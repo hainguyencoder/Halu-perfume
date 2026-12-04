@@ -5,12 +5,13 @@ import com.halu.perfume.dto.request.DangKyRequest;
 import com.halu.perfume.dto.request.DangNhapRequest;
 import com.halu.perfume.dto.request.DoiMatKhauRequest;
 import com.halu.perfume.dto.response.DangNhapResponse;
-import com.halu.perfume.dto.response.DoiMatKhauResponse;
 import com.halu.perfume.dto.response.NguoiDungResponse;
+import com.halu.perfume.dto.response.ThongBaoResponse;
 import com.halu.perfume.exception.NghiepVuException;
 import com.halu.perfume.model.entity.NguoiDung;
 import com.halu.perfume.model.enums.VaiTro;
 import com.halu.perfume.repository.NguoiDungRepository;
+import com.halu.perfume.security.GioiHanThu;
 import com.halu.perfume.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,10 +33,18 @@ public class TaiKhoanService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final ThongBaoEmailService thongBaoEmail;
+    private final GioiHanThu gioiHanThu;
 
-    /** Đăng ký khách hàng mới, đăng nhập luôn (trả token). */
+    /**
+     * Kết quả có kèm token đăng nhập mới. Controller gửi token qua cookie HttpOnly (CookieDangNhap),
+     * chỉ {@code noiDung} được trả trong JSON (lát 1 nâng cấp bảo mật).
+     */
+    public record CoToken<T>(String token, T noiDung) {
+    }
+
+    /** Đăng ký khách hàng mới, đăng nhập luôn (kèm token). */
     @Transactional
-    public DangNhapResponse dangKy(DangKyRequest req) {
+    public CoToken<DangNhapResponse> dangKy(DangKyRequest req) {
         String email = chuanHoaEmail(req.email());
         if (nguoiDungRepository.existsByEmail(email)) {
             throw NghiepVuException.trung("email", "Email này đã được đăng ký");
@@ -46,14 +55,21 @@ public class TaiKhoanService {
         return phienDangNhap(moi);
     }
 
+    /**
+     * Lát 1 nâng cấp bảo mật: email đang tạm khóa (sai quá nhiều lần) → 429, kể cả đúng mật khẩu.
+     * Sai mật khẩu – hay email chưa đăng ký – đều ghi một lần sai; đăng nhập đúng xóa bộ đếm.
+     */
     @Transactional(readOnly = true)
-    public DangNhapResponse dangNhap(DangNhapRequest req) {
-        NguoiDung nd = nguoiDungRepository.findByEmail(chuanHoaEmail(req.email()))
-                .orElseThrow(() -> NghiepVuException.saiDangNhap(SAI_DANG_NHAP));
+    public CoToken<DangNhapResponse> dangNhap(DangNhapRequest req) {
+        String email = chuanHoaEmail(req.email());
+        gioiHanThu.kiemTraKhoaEmail(email);
+        NguoiDung nd = nguoiDungRepository.findByEmail(email).orElse(null);
         // Kiểm mật khẩu trước, chỉ người biết đúng mật khẩu mới được biết tài khoản bị khóa
-        if (!passwordEncoder.matches(req.matKhau(), nd.getMatKhauHash())) {
+        if (nd == null || !passwordEncoder.matches(req.matKhau(), nd.getMatKhauHash())) {
+            gioiHanThu.ghiSai(email);
             throw NghiepVuException.saiDangNhap(SAI_DANG_NHAP);
         }
+        gioiHanThu.xoaSai(email);
         if (!nd.isDangHoatDong()) {
             throw NghiepVuException.khongCoQuyen("Tài khoản đã bị khóa, vui lòng liên hệ cửa hàng");
         }
@@ -73,11 +89,11 @@ public class TaiKhoanService {
     }
 
     /**
-     * Đổi mật khẩu: mọi token cũ hết hiệu lực (đăng xuất thiết bị khác), trả token mới cho thiết bị đang dùng;
+     * Đổi mật khẩu: mọi token cũ hết hiệu lực (đăng xuất thiết bị khác), cấp token mới (cookie) cho thiết bị đang dùng;
      * gửi email báo mật khẩu vừa đổi.
      */
     @Transactional
-    public DoiMatKhauResponse doiMatKhau(Long id, DoiMatKhauRequest req) {
+    public CoToken<ThongBaoResponse> doiMatKhau(Long id, DoiMatKhauRequest req) {
         NguoiDung nd = timTheoId(id);
         if (!passwordEncoder.matches(req.matKhauCu(), nd.getMatKhauHash())) {
             throw NghiepVuException.khongHopLe("matKhauCu", "Mật khẩu hiện tại không đúng");
@@ -87,11 +103,12 @@ public class TaiKhoanService {
         }
         nd.datMatKhauHash(passwordEncoder.encode(req.matKhauMoi()));
         thongBaoEmail.matKhauDaDoi(nd, false);
-        return new DoiMatKhauResponse("Đã đổi mật khẩu. Các thiết bị khác cần đăng nhập lại.", jwtService.taoToken(nd));
+        return new CoToken<>(jwtService.taoToken(nd),
+                new ThongBaoResponse("Đã đổi mật khẩu. Các thiết bị khác cần đăng nhập lại."));
     }
 
-    private DangNhapResponse phienDangNhap(NguoiDung nd) {
-        return new DangNhapResponse(jwtService.taoToken(nd), nd.getHoTen(), nd.getVaiTro());
+    private CoToken<DangNhapResponse> phienDangNhap(NguoiDung nd) {
+        return new CoToken<>(jwtService.taoToken(nd), new DangNhapResponse(nd.getHoTen(), nd.getVaiTro()));
     }
 
     private NguoiDung timTheoId(Long id) {

@@ -37,10 +37,12 @@ public class NguoiDungJwtConverter implements Converter<Jwt, AbstractAuthenticat
         try {
             id = Long.parseLong(jwt.getSubject());
         } catch (NumberFormatException e) {
-            throw new InvalidBearerTokenException("Token không hợp lệ");
+            // Mô tả của InvalidBearerTokenException phải là ASCII (câu tiếng Việt bị thư viện thay bằng "Invalid token");
+            // người dùng luôn thấy câu chung của JsonLoiBaoMat
+            throw new InvalidBearerTokenException("Invalid subject");
         }
         NguoiDung nguoiDung = nguoiDungRepository.findById(id)
-                .orElseThrow(() -> new InvalidBearerTokenException("Tài khoản không còn tồn tại"));
+                .orElseThrow(() -> new InvalidBearerTokenException("User not found"));
         if (!nguoiDung.isDangHoatDong()) {
             throw new DisabledException("Tài khoản đã bị khóa");
         }
@@ -49,7 +51,7 @@ public class NguoiDungJwtConverter implements Converter<Jwt, AbstractAuthenticat
             Instant doiLuc = nguoiDung.getMatKhauDoiLuc().truncatedTo(ChronoUnit.SECONDS)
                     .atZone(ZoneId.systemDefault()).toInstant();
             if (jwt.getIssuedAt().isBefore(doiLuc)) {
-                throw new InvalidBearerTokenException("Mật khẩu đã được thay đổi, vui lòng đăng nhập lại");
+                throw new MatKhauDaDoiException();
             }
         }
         var quyen = List.of(new SimpleGrantedAuthority("ROLE_" + nguoiDung.getVaiTro().name()));

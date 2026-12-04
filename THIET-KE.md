@@ -53,7 +53,7 @@ File này chép lại phần cần cho việc code: **sơ đồ lớp, trạng t
 | `exception` | `GlobalExceptionHandler` trả lỗi thống nhất |
 
 **Frontend** `frontend/src`: `pages/khach-hang`, `pages/quan-tri`, `layouts`, `components`, `routes/AppRoutes.jsx`,
-`api/axiosClient.js` (baseURL `/api`, tự gắn `Authorization: Bearer <token>` từ `localStorage`), `store`, `utils`.
+`api/axiosClient.js` (baseURL `/api`; token đăng nhập nằm trong **cookie HttpOnly `halu_token`** trình duyệt tự gửi – lát 1 nâng cấp bảo mật, không gắn header `Authorization`), `store`, `utils`.
 
 **Quy tắc chung**
 - Tên lớp, thuộc tính, phương thức: **tiếng Việt không dấu, camelCase**, đúng như sơ đồ lớp (ví dụ `DonHang.tongTien`). Tên bảng / cột để Hibernate tự đổi sang snake_case.
@@ -702,25 +702,37 @@ sequenceDiagram
     participant EM as Email (Gmail SMTP)
     KH->>UI: Nhập email, mật khẩu, bấm Đăng nhập
     UI->>C: Gửi yêu cầu đăng nhập
-    C->>DB: Tìm tài khoản theo email
-    DB-->>C: Thông tin tài khoản
-    C->>C: Kiểm tra mật khẩu
-    alt đúng
-        C-->>UI: Đăng nhập thành công
-        UI-->>KH: Vào trang chủ, hiện tên khách
-    else sai
-        C-->>UI: Báo sai email hoặc mật khẩu
-        UI-->>KH: Hiện thông báo lỗi
+    C->>C: Kiểm tra số lần thử của máy và của email
+    alt quá nhanh, hoặc email đã sai quá 5 lần trong 15 phút
+        C-->>UI: Báo thử lại sau N phút
+        UI-->>KH: Hiện thông báo, giữ nguyên ô đã nhập
+    else còn được thử
+        C->>DB: Tìm tài khoản theo email
+        DB-->>C: Thông tin tài khoản
+        C->>C: Kiểm tra mật khẩu
+        alt đúng
+            C->>C: Xóa số lần sai
+            C-->>UI: Đăng nhập thành công, gửi cookie đăng nhập
+            UI-->>KH: Vào trang chủ (nhân viên vào trang quản trị), hiện tên
+        else sai
+            C->>C: Ghi một lần sai (đủ 5 lần thì tạm khóa 15 phút)
+            C-->>UI: Báo sai email hoặc mật khẩu
+            UI-->>KH: Hiện thông báo lỗi
+        end
     end
     KH->>UI: Bấm Quên mật khẩu, nhập email
     UI->>C: Gửi yêu cầu đặt lại mật khẩu
-    C->>DB: Lưu mã đặt lại (có hạn dùng)
-    C->>EM: Gửi email kèm link đặt lại
-    C-->>UI: Đã gửi email
+    alt email có tài khoản, chưa đủ 3 thư trong giờ
+        C->>DB: Lưu mã đặt lại (có hạn dùng)
+        C->>EM: Gửi email kèm link đặt lại
+    end
+    C-->>UI: Cùng một câu "nếu email đã đăng ký thì đã gửi"
     UI-->>KH: Báo kiểm tra hộp thư
 ```
 
 > Đăng ký làm tương tự đăng nhập: Controller kiểm tra email chưa có trong CSDL rồi lưu NguoiDung mới (vaiTro = KHACH_HANG).
+> Cookie đăng nhập (`halu_token`, HttpOnly) do backend gửi, trình duyệt tự kèm theo mỗi lần gọi API; trang không đọc được nó.
+> Đăng xuất = backend xóa cookie. Tạm khóa vì sai nhiều lần tự hết sau 15 phút, khác "khóa tài khoản" của chủ cửa hàng.
 
 ### S2. Quản lý tài khoản, sổ địa chỉ (UC08)
 
@@ -1339,7 +1351,7 @@ Mỗi lát là một luồng chạy được từ giao diện tới CSDL (entity
 | Lát | Phạm vi | Use case | Trình tự | Lớp / bảng mới |
 |---|---|---|---|---|
 | 0 | Khung dự án MVC, kết nối MySQL | – | – | – |
-| **1** | **Nền tảng + tài khoản**: JWT, phân quyền, xử lý lỗi, đăng ký, đăng nhập, xem / sửa thông tin, đổi mật khẩu, tài khoản chủ cửa hàng mặc định | UC09 (trừ quên mật khẩu), UC08 (phần thông tin) | S1, S2 | NguoiDung, VaiTro |
+| **1** | **Nền tảng + tài khoản**: JWT, phân quyền, xử lý lỗi, đăng ký, đăng nhập, xem / sửa thông tin, đổi mật khẩu, tài khoản chủ cửa hàng mặc định. *Nâng cấp bảo mật 2026-12-02 (đã làm): chống dò mật khẩu, token trong cookie HttpOnly – xem mục 8* | UC09 (trừ quên mật khẩu), UC08 (phần thông tin) | S1, S2 | NguoiDung, VaiTro |
 | 2 | Danh mục sản phẩm: quản trị thêm / sửa / ẩn / xóa sản phẩm, biến thể, ảnh, danh mục, thương hiệu; khách xem, tìm, lọc, chi tiết | UC12, UC01 | S3, S12 + sơ đồ hoạt động 2.4 | DanhMuc, ThuongHieu, SanPham, BienThe, HinhAnh, NongDo, GioiTinh |
 | 3 | Tồn kho: phiếu nhập kho nhiều dòng theo chứng từ NCC (bổ sung 2026-11-17), kiểm kê, hàng hỏng, cảnh báo sắp hết | UC21 | S19, S19c + hoạt động 2.5 | BienDongKho, LoaiBienDong, PhieuNhap (R27) |
 | 4 | Giỏ hàng, yêu thích | UC04, UC03 | S6, S5 | GioHang, MucGioHang, YeuThich |
@@ -1372,7 +1384,7 @@ Backend
 1. Thêm thư viện JWT vào `pom.xml` (ví dụ `io.jsonwebtoken:jjwt-*`, hoặc `spring-boot-starter-oauth2-resource-server` dùng khóa HS256).
 2. `model.enums.VaiTro`; `model.entity.NguoiDung` đúng sơ đồ lớp (`email` duy nhất, `matKhauHash` mã hóa BCrypt, `dangHoatDong` mặc định true, `ngayTao`).
 3. `repository.NguoiDungRepository`: `findByEmail`, `existsByEmail`.
-4. `security`: tạo / kiểm token (khóa và thời hạn lấy từ `app.jwt.secret`, `app.jwt.expiration-minutes`), bộ lọc đọc header `Authorization`.
+4. `security`: tạo / kiểm token (khóa và thời hạn lấy từ `app.jwt.secret`, `app.jwt.expiration-minutes`), bộ lọc đọc header `Authorization` (*từ nâng cấp bảo mật 2026-12-02: đọc cookie `halu_token`*).
 5. `config.SecurityConfig`: không dùng session; mở công khai `POST /api/auth/**` và các `GET` xem sản phẩm / nội dung (cho các lát sau); `/api/quan-tri/**` cần vai trò khác `KHACH_HANG`; còn lại cần đăng nhập. CORS cho `http://localhost:3000`.
 6. `exception.GlobalExceptionHandler`: trả `{ "thongBao": "...", "chiTiet": {...} }` cho lỗi kiểm tra dữ liệu, sai đăng nhập, không có quyền, không tìm thấy.
 7. DTO: `DangKyRequest(hoTen, email, soDienThoai, matKhau)`, `DangNhapRequest(email, matKhau)`, `DangNhapResponse(token, hoTen, vaiTro)`, `NguoiDungResponse`, `CapNhatThongTinRequest`, `DoiMatKhauRequest`.
@@ -1382,9 +1394,9 @@ Backend
 
 Frontend
 1. Trang `DangNhap`, `DangKy`, `TaiKhoan` (xem / sửa thông tin, đổi mật khẩu).
-2. `store`: lưu token, họ tên, vai trò (localStorage); đầu trang hiện tên và nút Đăng xuất.
+2. `store`: lưu token, họ tên, vai trò (localStorage) (*từ nâng cấp bảo mật 2026-12-02: chỉ họ tên, vai trò; token ở cookie HttpOnly*); đầu trang hiện tên và nút Đăng xuất.
 3. Chặn đường `/quan-tri`: chưa đăng nhập hoặc là `KHACH_HANG` thì chuyển đi.
-4. `axiosClient`: gặp 401 thì xóa token, chuyển về `/dang-nhap`.
+4. `axiosClient`: gặp 401 thì xóa token, chuyển về `/dang-nhap` (sửa lỗi L-04: mang theo lý do để trang Đăng nhập hiện; gặp 403 thì hỏi lại vai trò – L-07).
 
 Ngoài phạm vi lát 1: quên mật khẩu qua email (lát 8), sổ địa chỉ (lát 5).
 
@@ -1395,6 +1407,56 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 
 - [x] **Lát 0** – Khung dự án MVC (backend Spring Boot 4.1.2 + frontend React/Vite), kết nối MySQL `halu_perfume` chạy được.
 - [x] **Lát 1** – Nền tảng + tài khoản: JWT, phân quyền theo vai trò, lỗi thống nhất, đăng ký / đăng nhập / xem, sửa thông tin / đổi mật khẩu, tự tạo chủ cửa hàng; trang `DangNhap`, `DangKy`, `TaiKhoan`, chặn `/quan-tri`.
+  - [x] **Lát 1 nâng cấp bảo mật (làm 2026-12-02)** – 2 việc người dùng chọn (đã bỏ: mật khẩu mạnh hơn, đăng nhập 2 bước, header bảo mật,
+    nhật ký bảo mật). Chạy trọn trên local, không thư viện / dịch vụ ngoài, **không đổi CSDL**.
+    **(1) Chống dò mật khẩu** – `security.GioiHanThu` (bộ đếm trong bộ nhớ, cửa sổ trượt, 10 phút dọn một lần; khởi động lại backend thì đếm lại).
+    - Theo email (chữ thường): sai **5 lần / 15 phút** → **tạm khóa đăng nhập 15 phút**, kể cả gõ đúng mật khẩu; đếm cả email chưa đăng ký;
+      đăng nhập đúng xóa bộ đếm; hết khóa đếm lại từ đầu. Lần sai thứ 5 vẫn trả 401, từ lần thứ 6 trả 429.
+    - Theo máy (IP): đăng nhập **20 / phút**, đăng ký **10 / giờ**, quên mật khẩu **10 / giờ** (đếm mọi lần gọi tới controller; lỗi nhập liệu
+      `@Valid` không tính). IP: `security.DiaChiMay` – chỉ tin `X-Forwarded-For` khi yêu cầu đến từ chính máy (proxy Vite `xfwd: true`), lấy
+      **phần tử cuối** (do proxy thêm) nên tự ghi IP giả phía trước không lách được.
+    - Quên mật khẩu: thêm **3 thư / giờ / email** (`QuenMatKhauService`, sau quy tắc 60 giây); quá thì không gửi, vẫn trả cùng câu.
+    - Bị chặn → **429** `{thongBao}` + header `Retry-After` (`exception.QuaNhieuYeuCauException`): "Bạn đã nhập sai quá 5 lần. Vui lòng thử lại sau
+      N phút." / "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.". Frontend hiện ở khung lỗi chung, giữ ô đã nhập (sẵn có).
+    - Cấu hình `app.bao-mat.*` trong `application.properties`: `sai-toi-da`, `sai-trong`, `thoi-gian-khoa` (Duration: `30s`, `15m`),
+      `dang-nhap-moi-phut`, `dang-ky-moi-gio`, `quen-mat-khau-moi-gio`, `thu-quen-mat-khau-moi-gio`, `cookie-secure`.
+    **(2) Token trong cookie HttpOnly** – `security.CookieDangNhap`: `halu_token=<JWT>; HttpOnly; SameSite=Lax; Path=/api; Max-Age = app.jwt.expiration-minutes`
+    (chưa `Secure` vì localhost là http – bật `app.bao-mat.cookie-secure=true` khi có HTTPS).
+    - Đăng nhập / đăng ký / đổi mật khẩu gửi `Set-Cookie`; **JSON không còn `token`** (`DangNhapResponse(hoTen, vaiTro)`; đổi mật khẩu trả `{thongBao}`,
+      bỏ `DoiMatKhauResponse`). Service trả `TaiKhoanService.CoToken<T>(token, noiDung)`, controller ghi cookie. Đặt lại mật khẩu không đăng nhập luôn (giữ như cũ).
+    - `SecurityConfig`: token **chỉ đọc từ cookie** (header `Authorization` bị bỏ qua), vẫn bỏ qua ở `/api/auth/**`. Token trong cookie bị từ chối
+      (sai, hết hạn, cấp trước lần đổi mật khẩu, tài khoản bị khóa) → 401 **và xóa cookie** (`JsonLoiBaoMat`), để trang công khai không bị 401 mãi.
+    - Chống giả mạo yêu cầu: `SameSite=Lax` + bộ lọc `security.KiemTraNguonGoc` – POST/PUT/PATCH/DELETE vào `/api/**` có `Origin` khác
+      `app.frontend-url` → 403 (cổng localhost khác cũng bị chặn: SameSite coi mọi cổng localhost là cùng site). Không có `Origin` (curl) thì cho qua.
+      GET không kiểm → IPN VNPay không ảnh hưởng.
+    - API mới `POST /api/auth/dang-xuat` → 204, xóa cookie.
+    - Frontend: `store/phienLuuTru.js` (đọc / lưu / xóa phiên: chỉ `hoTen`, `vaiTro`); `axiosClient` bỏ gắn header; `useAuth().dangXuat()` gọi
+      `/auth/dang-xuat`; bỏ `doiToken`; `GioHangContext`, `YeuThichContext` dùng `daDangNhap = !!phien`. Phiên kiểu cũ (còn khóa `token` trong
+      `localStorage`) bị xóa khi mở trang → khách đăng nhập lại một lần.
+    - Sửa kèm: trang Đăng nhập chỉ chuyển trang một chỗ (`<Navigate>` theo vai trò) – trước đây gọi thêm `navigate()` nên nhân viên đăng nhập xong
+      bị đưa về trang chủ thay vì `/quan-tri`.
+    **Đã kiểm tra:** JUnit `GioiHanThuTest` BM-01…05 (đồng hồ giả) + `BaoMatTest`, `TienIchTest` đạt; API trên 8081 + `halu_test` (khóa đặt 20 giây)
+    31/31 mục đạt (cookie, Authorization bị bỏ qua, cookie hỏng bị xóa, Origin lạ 403, đổi mật khẩu → cookie cũ 401, đăng xuất, khóa theo email cả
+    email chưa đăng ký, hết khóa, đúng mật khẩu xóa đếm, 20 / phút theo IP, IP giả không lách được, đăng ký, quên mật khẩu, IPN 200);
+    thư quên mật khẩu thứ 4 trong giờ không gửi (log); Chrome headless qua `localhost:3000` 12/12 (dọn phiên cũ, đăng nhập vào `/quan-tri`,
+    `localStorage` không có token, `document.cookie` không thấy token, tải lại vẫn đăng nhập, API quản trị 200, đăng xuất xóa cookie → 401).
+  - [x] **(Lát 1 sửa lỗi L-04 – phát hiện 2026-12-04 khi kiểm thử hệ thống HT-10, HT-96; ĐÃ SỬA 2026-12-04, kèm L-03)** Tài khoản bị khóa hoặc phiên đăng nhập
+    hết hạn: người đang mở web bị đưa về `/dang-nhap` nhưng **không có câu nào báo lý do**. Nguyên nhân: `api/axiosClient.js` gặp 401 thì xóa phiên
+    và chuyển thẳng về `/dang-nhap`, bỏ mất `thongBao` của máy chủ. Cần sửa: mang lý do theo khi chuyển trang (VD lưu `thongBao` của lỗi 401 vào
+    `sessionStorage`), trang Đăng nhập hiện "Tài khoản đã bị khóa, vui lòng liên hệ cửa hàng" / "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại".
+    Có thể làm cùng L-03 (`JsonLoiBaoMat` trả câu riêng cho trường hợp đổi mật khẩu / bị khóa / hết hạn). Sửa xong chạy lại HT-10, HT-96.
+    **Đã sửa (2026-12-04):**
+    - **L-03** (câu "Mật khẩu đã được thay đổi…" không tới người dùng): nguyên nhân thật là `InvalidBearerTokenException` chỉ nhận mô tả ASCII,
+      câu tiếng Việt bị thay bằng "Invalid token". Thêm lớp lỗi `security.MatKhauDaDoiException` (converter ném khi token cấp trước lần đổi mật khẩu);
+      `JsonLoiBaoMat` trả đúng câu đó (401, xóa cookie). Các mô tả `InvalidBearerTokenException` còn lại đổi sang tiếng Anh (chỉ để ghi log).
+    - **L-04:** `axiosClient` gặp 401 thì lưu lý do vào `sessionStorage` (`phienLuuTru.ghiLyDoDangXuat`) trước khi về `/dang-nhap`; trang Đăng nhập
+      hiện một lần (khung cam) rồi xóa: "Tài khoản đã bị khóa, vui lòng liên hệ cửa hàng" / "Mật khẩu đã được thay đổi, vui lòng đăng nhập lại" /
+      "Phiên đăng nhập đã hết hạn…". Cookie hết hạn cùng lúc với token nên trình duyệt không gửi gì, máy chủ chỉ báo "Bạn cần đăng nhập" – người
+      đang có phiên thì trang đổi thành "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại". Trang gọi nhiều API cùng lúc: chỉ lỗi đầu tiên (mang lý do
+      thật) được ghi, các lỗi sau không ghi đè.
+    - Kiểm lại (8081 + `halu_test`, giao diện thử 3001, Chrome headless): HT-10, HT-96 đạt; thêm: đổi mật khẩu ở máy khác → máy cũ thấy câu L-03;
+      cookie hết hạn tự nhiên → "Phiên đăng nhập đã hết hạn…"; khách chưa đăng nhập không thấy câu báo; tải lại trang Đăng nhập thì câu báo ẩn.
+      JUnit DV-49 sửa theo lớp lỗi mới (55/55 đạt).
 - [x] **Lát 2** – Danh mục sản phẩm: DanhMuc, ThuongHieu, SanPham, BienThe, HinhAnh, NongDo, GioiTinh; quản trị thêm / sửa / ẩn / xóa
   sản phẩm + biến thể (lưu cùng một form), ảnh (tải, ảnh chính, xóa), danh mục, thương hiệu (logo); khách tìm, lọc, sắp xếp, phân trang, xem chi tiết;
   trang `DanhSachSanPham`, `ChiTietSanPham`, trang chủ có sản phẩm mới; quản trị `QuanLySanPham`, `SuaSanPham`, `QuanLyDanhMuc`, `QuanLyThuongHieu`.
@@ -1451,6 +1513,19 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   trang `QuanLyDonHang` (`/quan-tri/don-hang`, thẻ đếm theo trạng thái), `ChiTietDonQuanTri` (`/quan-tri/don-hang/:id`),
   `TaoDonTaiQuay` (`/quan-tri/don-hang/moi`); thẻ "Đơn cần xử lý" ở `TongQuan`; khách thấy mã vận đơn ở trang đơn.
   **Nâng cấp 2026-11-20:** form tạo đơn tại quầy gợi ý mã công khai theo tạm tính (tự cập nhật khi thêm / bớt hàng), bấm **Dùng** để điền mã.
+  - [x] **(Lát 6 sửa lỗi L-05 – phát hiện 2026-12-04, HT-50; ĐÃ SỬA 2026-12-04, mức thấp)** Trang `QuanLyDonHang` **không có ô lọc theo ngày đặt**
+    (API `GET /api/quan-tri/don-hang` đã nhận `tuNgay`, `denNgay`). Cần sửa: thêm 2 ô ngày (từ – đến) vào thanh lọc, giữ trên URL như các bộ lọc khác.
+    Sửa xong chạy lại HT-50.
+    **Đã sửa:** thanh lọc thêm "Đặt từ … đến …" (tính cả hai ngày, giữ trên URL `?tuNgay=&denNgay=`, ô này giới hạn theo ô kia). Thẻ đếm theo trạng thái
+    vẫn đếm mọi ngày. Kiểm lại HT-50 đạt (lọc 20/11 – 21/11 khớp CSDL, đơn 23:30 ngày 21/11 vẫn có, tải lại giữ bộ lọc).
+  - [x] **(Lát 6 sửa lỗi L-06 – phát hiện 2026-12-04, HT-55, CN-17; ĐÃ SỬA 2026-12-04)** Bán tại quầy (kênh Cửa hàng, khách lấy hàng ngay): tạo đơn,
+    giao ngay, trừ kho đúng nhưng **không in được hóa đơn** cho khách – trang chi tiết đơn quản trị chỉ có "In phiếu đóng gói" và "In phiếu giao"
+    (cần vận đơn); khách có tài khoản chỉ nhận hóa đơn qua email. Cần sửa: thêm nút **"In hóa đơn"** cho đơn kênh `CUA_HANG` (dùng lại khung in
+    phiếu: tên shop, mã đơn, thời gian, khách, dòng hàng, giảm giá, tổng, cách thanh toán). Sửa xong chạy lại HT-55, CN-17.
+    **Đã sửa:** `ChiTietDonQuanTri` có nút **"In hóa đơn"** cho đơn kênh `CUA_HANG` chưa hủy (mọi nhân viên xem được đơn). Hóa đơn: "HALU Perfume –
+    Hóa đơn bán hàng", mã đơn, thời gian, khách + SĐT (địa chỉ nếu giao đi), bảng sản phẩm / SL / đơn giá / thành tiền, tạm tính, giảm giá (mã), phí giao
+    (nếu có), tổng cộng, cách trả (COD nhận tại quầy = "Tiền mặt") – chỉ ghi "Đã thanh toán" / "Chưa thanh toán" / "Đã hoàn tiền" (không ghi trạng thái
+    nội bộ như "Shipper đã thu tiền"), lời cảm ơn. Dùng chung khung in `.phieu-in`. Không đổi API. Kiểm lại HT-55 đạt (đơn web không có nút này).
 - [x] **Lát 7** – Theo dõi, hủy đơn, đối soát: khách xem "Đơn hàng của tôi" (thẻ theo nhóm trạng thái, phân trang), thanh tiến trình đơn,
   tự hủy đơn chờ xác nhận (chọn lý do, nhả hàng, trả lượt mã); NV bán hàng đối soát chuyển khoản (khớp → DA_THANH_TOAN + tự xác nhận đơn)
   và COD / tiền két (khớp → DA_DOI_SOAT), cả lượt nhiều đơn hoặc từng đơn; trang `DonHangCuaToi` (`/don-hang`, link ở đầu trang và Tài khoản),
@@ -1509,6 +1584,15 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   - [x] **(Lát 11 nâng cấp 2026-11-26, người dùng yêu cầu) Chi phí cửa hàng tự chịu** ở khu thẻ số liệu đầu trang Báo cáo: 3 thẻ "Chai hỏng do
     khách trả", "Phí ship hàng trả về" (cam khi còn yêu cầu kho chưa nhập phí), "Phí ship đơn miễn phí giao" + dòng tổng; thêm vào CSV. **Tính riêng,
     không trừ vào doanh thu thực** (chủ cửa hàng trả trực tiếp). Đã thử API trên `halu_test` (cổng 8081, đã xóa): 15 kiểm tra đạt. **Chưa bấm thử giao diện** (chỉ `npm run build`).
+  - [x] **(Lát 11 sửa lỗi L-07 – phát hiện 2026-12-04, HT-83, CN-30; ĐÃ SỬA 2026-12-04, mức thấp)** Chủ cửa hàng đổi vai trò nhân viên (VD bán hàng → kho):
+    máy chủ áp quyền mới ngay (vai trò đọc từ CSDL mỗi yêu cầu), nhưng **menu trái của nhân viên vẫn theo vai trò cũ** cho tới khi đăng nhập lại –
+    các mục cũ mở ra không tải được dữ liệu (403). Nguyên nhân: `QuanTriLayout` lấy vai trò lưu trên trình duyệt lúc đăng nhập, không làm mới.
+    Cần sửa: khi mở khung quản trị (và khi gặp 403) gọi `GET /api/tai-khoan/toi` để cập nhật `vaiTro` trong phiên; hoặc làm phiên cũ hết hiệu lực
+    khi đổi vai trò. Sửa xong chạy lại HT-83, CN-30.
+    **Đã sửa (cách 1, không đăng xuất nhân viên):** `useAuth().lamMoiPhien()` gọi `GET /api/tai-khoan/toi`, khác họ tên / vai trò thì cập nhật phiên;
+    `QuanTriLayout` gọi mỗi lần chuyển trang; `axiosClient` gặp 403 thì phát sự kiện `halu:thieu-quyen` để `AuthContext` gọi lại. `YeuCauDangNhap`:
+    nhân viên mở trang không đủ quyền thì về `/quan-tri` (trước đây về trang chủ khách). Kiểm lại HT-83 đạt (bán hàng → kho: bấm mục menu khác là
+    menu đổi, nhãn "NV kho", mở lại Đối soát → về Tổng quan); thêm: NV đứng yên ở Tồn kho bị đổi sang bán hàng, thao tác kho gặp 403 → tự về Tổng quan, menu mới.
 - [x] **Lát 12a** – VNPay (UC11, S8; **MoMo làm rồi bỏ 2026-12-01**, xem quyết định cuối mục 8): khách chọn VNPay ở trang đặt hàng (cổng chưa cấu hình khóa thì khóa lựa chọn), đặt xong
   được chuyển sang cổng; IPN (`/api/thanh-toan/vnpay/ipn`) kiểm chữ ký, số tiền → DA_THANH_TOAN, đơn tự xác nhận, email; thất bại thì ghi
   lý do, khách bấm "Thanh toán lại" (link mới) khi còn hạn 30 phút; trang `KetQuaThanhToan` (`/thanh-toan/ket-qua`, Return URL) hỏi backend rồi về
@@ -1581,12 +1665,13 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
 
 | Phương thức | Đường dẫn | Quyền | Lát |
 |---|---|---|---|
-| POST | `/api/auth/dang-ky` → 201 `{token, hoTen, vaiTro}` (đăng ký xong là đăng nhập luôn) | công khai | 1 |
-| POST | `/api/auth/dang-nhap` → `{token, hoTen, vaiTro}`; sai → 401, bị khóa → 403 | công khai | 1 |
+| POST | `/api/auth/dang-ky` → 201 `{hoTen, vaiTro}` + cookie `halu_token` (đăng ký xong là đăng nhập luôn); quá 10 lần / giờ / máy → 429 | công khai | 1 |
+| POST | `/api/auth/dang-nhap` → `{hoTen, vaiTro}` + cookie `halu_token`; sai → 401, bị khóa → 403; sai 5 lần / 15 phút → tạm khóa 15 phút, quá 20 lần / phút / máy → 429 | công khai | 1 |
+| POST | `/api/auth/dang-xuat` → 204, xóa cookie `halu_token` (lát 1 nâng cấp bảo mật) | công khai | 1 |
 | GET | `/api/tai-khoan/toi` → `NguoiDungResponse` | đã đăng nhập | 1 |
 | PUT | `/api/tai-khoan/toi` `{hoTen, soDienThoai}` | đã đăng nhập | 1 |
-| PUT | `/api/tai-khoan/mat-khau` `{matKhauCu, matKhauMoi}` → (lát 8) `{thongBao, token}`: token cũ hết hiệu lực, frontend thay bằng token mới | đã đăng nhập | 1, 8 |
-| POST | `/api/auth/quen-mat-khau` `{email}` → luôn 200 `{thongBao}` cùng một câu (không lộ email có đăng ký hay không); cùng tài khoản cách nhau ≥ 60 giây mới gửi lại | công khai | 8 |
+| PUT | `/api/tai-khoan/mat-khau` `{matKhauCu, matKhauMoi}` → `{thongBao}` + cookie token mới (lát 8: token cũ hết hiệu lực; lát 1 nâng cấp: token mới đi qua cookie) | đã đăng nhập | 1, 8 |
+| POST | `/api/auth/quen-mat-khau` `{email}` → luôn 200 `{thongBao}` cùng một câu (không lộ email có đăng ký hay không); cùng tài khoản cách nhau ≥ 60 giây mới gửi lại, tối đa 3 thư / giờ / email; quá 10 lần / giờ / máy → 429 | công khai | 8, 1 |
 | POST | `/api/auth/dat-lai-mat-khau/kiem-tra` `{ma}` → `{email (che bớt), hetHan}`; mã sai / hết hạn / đã dùng → 400 ô `ma` | công khai | 8 |
 | POST | `/api/auth/dat-lai-mat-khau` `{ma, matKhauMoi}` → `{thongBao}`; mã hỏng → 400 ô `ma`; tài khoản bị khóa → 403 | công khai | 8 |
 | GET | `/api/quan-tri/email` → `{daCauHinh, diaChiGui}` | CHU_CUA_HANG | 8 |
@@ -1782,7 +1867,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   Lát sau (đổi trả, tài khoản nhân viên mới, VNPay) thêm phương thức vào `ThongBaoEmailService`.
 - (Lát 8) `app.mail.bat=false` (hoặc chưa khai báo `spring.mail.username`) = không gửi, log `[Email chưa cấu hình – không gửi] tới …: <tiêu đề>`;
   khi đó link quên mật khẩu được in ra log (WARN) để vẫn thử được. Thử nhanh: chạy backend với `--app.mail.bat=false`.
-- (Lát 8) Frontend: `useAuth().doiToken(token)` thay token sau khi đổi mật khẩu; trang Đăng nhập hiện `location.state.thongBao` (thông báo thành công).
+- (Lát 8) Frontend: ~~`useAuth().doiToken(token)` thay token sau khi đổi mật khẩu~~ (bỏ ở lát 1 nâng cấp bảo mật: backend gửi cookie mới); trang Đăng nhập hiện `location.state.thongBao` (thông báo thành công).
 
 - (Lát 9) **Đổi trả ở `DoiTraService`** (mẫu giống `XuLyDonService`: khóa yêu cầu → `kiem(y, nv, ThaoTac)` → đổi trạng thái qua method của
   `YeuCauDoiTra`); bước xử lý suy ra bằng `YeuCauDoiTra.buoc()`. Hoàn tiền luôn qua `ThanhToan.hoanTien(soTien, ghiChu)` / `conHoanDuoc()`
@@ -1829,7 +1914,7 @@ tài khoản chủ cửa hàng vào được `/quan-tri`, khách thì không; b�
   `capNhatThongTin`, `khoaTaiKhoan`, thêm `moKhoaTaiKhoan`, `doiVaiTro` (dùng ở lát 11).
 - Email lưu chữ thường (không phân biệt hoa thường khi đăng nhập), không cho sửa email. Số điện thoại không bắt buộc, 10 số bắt đầu bằng 0.
   Mật khẩu 8–64 ký tự.
-- Đăng ký / đăng nhập bỏ qua header `Authorization` (token cũ hết hạn không chặn đăng nhập lại). Frontend: 401 ở API khác → xóa phiên, về `/dang-nhap`.
+- Đăng ký / đăng nhập bỏ qua token cũ (header `Authorization`, từ nâng cấp bảo mật 2026-12-02 là cookie `halu_token`) – token cũ hết hạn không chặn đăng nhập lại. Frontend: 401 ở API khác → xóa phiên, về `/dang-nhap`.
 - Chủ cửa hàng mặc định: `app.admin.email` / `app.admin.password` (và `app.admin.name` tùy chọn) trong `application-local.properties`;
   chỉ tạo khi CSDL chưa có `CHU_CUA_HANG`.
 - ~~Đổi mật khẩu chưa thu hồi token cũ~~ → lát 8 đã thu hồi (xem quyết định lát 8).

@@ -9,7 +9,7 @@ import KhungCho from '../../components/KhungCho.jsx'
 
 // Xem / sửa thông tin cá nhân và đổi mật khẩu (UC08, sơ đồ S2)
 export default function TaiKhoan() {
-  const { doiHoTen, doiToken } = useAuth()
+  const { doiHoTen } = useAuth()
   const [nguoiDung, setNguoiDung] = useState(null)
   const [loiTai, setLoiTai] = useState(null)
 
@@ -53,7 +53,7 @@ export default function TaiKhoan() {
         matKhauCu: matKhau.matKhauCu,
         matKhauMoi: matKhau.matKhauMoi,
       })
-      if (data.token) doiToken(data.token)
+      // Backend đã gửi cookie token mới, thiết bị này không bị đăng xuất
       setMatKhau({ matKhauCu: '', matKhauMoi: '', nhapLai: '' })
       setKqMatKhau({ thanhCong: data.thongBao })
     } catch (err) {

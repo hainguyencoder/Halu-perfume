@@ -3,9 +3,11 @@ package com.halu.perfume.controller;
 import com.halu.perfume.dto.request.CapNhatThongTinRequest;
 import com.halu.perfume.dto.request.DoiMatKhauRequest;
 import com.halu.perfume.dto.response.NguoiDungResponse;
-import com.halu.perfume.dto.response.DoiMatKhauResponse;
+import com.halu.perfume.dto.response.ThongBaoResponse;
+import com.halu.perfume.security.CookieDangNhap;
 import com.halu.perfume.security.NguoiDungHienTai;
 import com.halu.perfume.service.TaiKhoanService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class TaiKhoanController {
 
     private final TaiKhoanService taiKhoanService;
+    private final CookieDangNhap cookieDangNhap;
 
     @GetMapping("/toi")
     public NguoiDungResponse thongTinCuaToi(Authentication auth) {
@@ -34,7 +37,11 @@ public class TaiKhoanController {
     }
 
     @PutMapping("/mat-khau")
-    public DoiMatKhauResponse doiMatKhau(Authentication auth, @Valid @RequestBody DoiMatKhauRequest req) {
-        return taiKhoanService.doiMatKhau(NguoiDungHienTai.id(auth), req);
+    /** Token cũ hết hiệu lực; thiết bị đang dùng nhận cookie token mới nên không bị đăng xuất. */
+    public ThongBaoResponse doiMatKhau(Authentication auth, @Valid @RequestBody DoiMatKhauRequest req,
+                                       HttpServletResponse response) {
+        var kq = taiKhoanService.doiMatKhau(NguoiDungHienTai.id(auth), req);
+        cookieDangNhap.ghi(response, kq.token());
+        return kq.noiDung();
     }
 }

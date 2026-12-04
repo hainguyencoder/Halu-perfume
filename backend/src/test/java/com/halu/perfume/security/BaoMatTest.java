@@ -89,8 +89,9 @@ class BaoMatTest {
         Instant moc = doiLuc.atZone(ZoneId.systemDefault()).toInstant();
 
         assertThatThrownBy(() -> conv.convert(jwt(9, moc.minusSeconds(30))))
-                // Spring Security 7 thay câu mô tả bằng "Invalid token"; khách luôn thấy câu chung của JsonLoiBaoMat
-                .isInstanceOf(InvalidBearerTokenException.class);
+                // Sửa lỗi L-03: lớp lỗi riêng để JsonLoiBaoMat trả đúng câu "Mật khẩu đã được thay đổi…"
+                .isInstanceOf(MatKhauDaDoiException.class)
+                .hasMessage("Mật khẩu đã được thay đổi, vui lòng đăng nhập lại");
         AbstractAuthenticationToken auth = conv.convert(jwt(9, moc.plusSeconds(1)));
         assertThat(auth.getName()).isEqualTo("9");
         assertThat(auth.getAuthorities()).extracting(GrantedAuthority::getAuthority).containsExactly("ROLE_CHU_CUA_HANG");

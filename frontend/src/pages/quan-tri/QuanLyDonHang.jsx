@@ -10,6 +10,9 @@ import {
 import { docLoi } from '../../utils/loi.js'
 import { dinhDangTien } from '../../utils/sanPham.js'
 
+// Bộ lọc giữ trên URL. Sửa lỗi L-05: thêm lọc theo ngày đặt (từ – đến, tính cả hai ngày)
+const LOC = ['trangThai', 'kenh', 'phuongThuc', 'tuKhoa', 'tuNgay', 'denNgay']
+
 const TEN_PHUONG_THUC_NGAN = { COD: 'COD', CHUYEN_KHOAN: 'Chuyển khoản', VNPAY: 'VNPay' }
 
 // Danh sách đơn cho nhân viên (UC17, UC22; sơ đồ S16, S20): thẻ đếm theo trạng thái, lọc, mở chi tiết để xử lý.
@@ -25,6 +28,8 @@ export default function QuanLyDonHang() {
     kenh: params.get('kenh') || '',
     phuongThuc: params.get('phuongThuc') || '',
     tuKhoa: params.get('tuKhoa') || '',
+    tuNgay: params.get('tuNgay') || '',
+    denNgay: params.get('denNgay') || '',
     sapXep: params.get('sapXep') || 'MOI_NHAT',
     trang: Number(params.get('trang')) || 0,
   }
@@ -36,7 +41,7 @@ export default function QuanLyDonHang() {
   const doiDieuKien = (moi) => {
     const tron = { ...dieuKien, trang: 0, ...moi }
     const p = {}
-    for (const k of ['trangThai', 'kenh', 'phuongThuc', 'tuKhoa']) if (tron[k]) p[k] = tron[k]
+    for (const k of LOC) if (tron[k]) p[k] = tron[k]
     if (tron.sapXep !== 'MOI_NHAT') p.sapXep = tron.sapXep
     if (tron.trang) p.trang = String(tron.trang)
     setParams(p)
@@ -44,7 +49,7 @@ export default function QuanLyDonHang() {
 
   useEffect(() => {
     const p = { trang: dieuKien.trang, kichThuoc: 20, sapXep: dieuKien.sapXep }
-    for (const k of ['trangThai', 'kenh', 'phuongThuc', 'tuKhoa']) if (dieuKien[k]) p[k] = dieuKien[k]
+    for (const k of LOC) if (dieuKien[k]) p[k] = dieuKien[k]
     axiosClient.get('/quan-tri/don-hang', { params: p })
       .then(({ data }) => { setKetQua(data); setLoi(null) })
       .catch((err) => setLoi(docLoi(err).thongBao))
@@ -86,6 +91,10 @@ export default function QuanLyDonHang() {
           <option value="">Mọi cách thanh toán</option>
           {Object.keys(PHUONG_THUC).map((k) => <option key={k} value={k}>{TEN_PHUONG_THUC_NGAN[k]}</option>)}
         </select>
+        <label className="o-ngay">Đặt từ <input type="date" value={dieuKien.tuNgay} max={dieuKien.denNgay || undefined}
+          onChange={(e) => doiDieuKien({ tuNgay: e.target.value })} /></label>
+        <label className="o-ngay">đến <input type="date" value={dieuKien.denNgay} min={dieuKien.tuNgay || undefined}
+          onChange={(e) => doiDieuKien({ denNgay: e.target.value })} /></label>
         <select value={dieuKien.sapXep} onChange={(e) => doiDieuKien({ sapXep: e.target.value })} aria-label="Sắp xếp">
           <option value="MOI_NHAT">Mới đặt trước</option>
           <option value="CU_NHAT">Cũ nhất trước (xử lý theo lượt)</option>

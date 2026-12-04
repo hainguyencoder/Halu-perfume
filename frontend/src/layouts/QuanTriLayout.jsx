@@ -77,7 +77,7 @@ async function demViec(vaiTro) {
 // Khung chung cho trang quản trị (UI-6): menu trái nền navy theo vai trò, thanh trên, nội dung nền trắng ánh bạc.
 // Dưới 960px menu thành ngăn kéo mở bằng nút ☰.
 export default function QuanTriLayout() {
-  const { phien, dangXuat } = useAuth()
+  const { phien, dangXuat, lamMoiPhien } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [moMenu, setMoMenu] = useState(false)
@@ -89,6 +89,9 @@ export default function QuanTriLayout() {
   const mucHienTai = nhom.flatMap((n) => n.muc)
     .filter((m) => (m.dung ? location.pathname === m.den : location.pathname.startsWith(m.den)))
     .sort((a, b) => b.den.length - a.den.length)[0]
+
+  // Sửa lỗi L-07: mỗi lần chuyển trang hỏi lại vai trò, để menu theo đúng quyền mới khi chủ cửa hàng vừa đổi vai trò
+  useEffect(() => { lamMoiPhien() }, [location.pathname, lamMoiPhien])
 
   // Đổi trang: đóng ngăn kéo, cuộn lên đầu, đếm lại việc cần làm
   useEffect(() => {

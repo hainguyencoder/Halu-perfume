@@ -8,6 +8,7 @@ import com.halu.perfume.model.entity.MaDatLaiMatKhau;
 import com.halu.perfume.model.entity.NguoiDung;
 import com.halu.perfume.repository.MaDatLaiMatKhauRepository;
 import com.halu.perfume.repository.NguoiDungRepository;
+import com.halu.perfume.security.GioiHanThu;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,6 +48,7 @@ public class QuenMatKhauService {
     private final PasswordEncoder passwordEncoder;
     private final ThongBaoEmailService thongBaoEmail;
     private final GuiEmail guiEmail;
+    private final GioiHanThu gioiHanThu;
     private final SecureRandom ngauNhien = new SecureRandom();
 
     @Value("${app.mat-khau.han-dat-lai-phut:30}")
@@ -55,7 +57,7 @@ public class QuenMatKhauService {
     @Value("${app.frontend-url}")
     private String frontendUrl;
 
-    /** Khách bấm "Quên mật khẩu". Email chưa đăng ký / tài khoản bị khóa / vừa gửi: không làm gì, trả cùng câu. */
+    /** Khách bấm "Quên mật khẩu". Email chưa đăng ký / tài khoản bị khóa / vừa gửi / đủ thư trong giờ: không làm gì, trả cùng câu. */
     @Transactional
     public void yeuCau(String email) {
         NguoiDung nd = nguoiDungRepository.findByEmail(TaiKhoanService.chuanHoaEmail(email)).orElse(null);
@@ -70,6 +72,11 @@ public class QuenMatKhauService {
         LocalDateTime bayGio = LocalDateTime.now();
         if (maRepository.existsByNguoiDungIdAndNgayTaoAfter(nd.getId(), bayGio.minusSeconds(GIAY_GIUA_HAI_LAN))) {
             log.info("Tài khoản #{} yêu cầu đặt lại mật khẩu quá nhanh, không gửi thêm", nd.getId());
+            return;
+        }
+        // Lát 1 nâng cấp bảo mật: tối đa app.bao-mat.thu-quen-mat-khau-moi-gio thư / giờ mỗi email; quá thì im lặng
+        if (!gioiHanThu.layLuotThuQuenMatKhau(nd.getEmail())) {
+            log.info("Tài khoản #{} đã nhận đủ số thư đặt lại mật khẩu trong giờ, không gửi thêm", nd.getId());
             return;
         }
         // Chỉ link mới nhất dùng được
